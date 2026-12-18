@@ -1,8 +1,10 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using System.Collections.Generic;
 
 public class WorldBootstrap : MonoBehaviour
 {
+    readonly Dictionary<string, Material> materialCache = new Dictionary<string, Material>();
     [Header("District layout")]
     public int blocksX = 7;
     public int blocksZ = 9;
@@ -10,7 +12,7 @@ public class WorldBootstrap : MonoBehaviour
 
     void Start()
     {
-        Application.targetFrameRate = 60;
+        Application.targetFrameRate = 30;
         QualitySettings.vSyncCount = 0;
         RenderSettings.ambientLight = new Color(.68f, .73f, .80f);
         RenderSettings.fog = true;
@@ -22,7 +24,7 @@ public class WorldBootstrap : MonoBehaviour
         sun.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
         sun.intensity = 1.0f;
-        sun.shadows = LightShadows.Soft;
+        sun.shadows = LightShadows.Hard;
 
         BuildGround();
         BuildRoadGrid();
@@ -34,8 +36,13 @@ public class WorldBootstrap : MonoBehaviour
 
     Material Mat(Color c, float metallic = 0f)
     {
+        string key = c.ToString() + "_" + metallic.ToString();
+        if (materialCache.TryGetValue(key, out Material cached)) return cached;
         var m = new Material(Shader.Find("Standard"));
-        m.color = c; m.metallic = metallic; m.SetFloat("_Glossiness", .28f);
+        m.color = c;
+        m.metallic = metallic;
+        m.SetFloat("_Glossiness", .28f);
+        materialCache.Add(key, m);
         return m;
     }
 
@@ -43,7 +50,7 @@ public class WorldBootstrap : MonoBehaviour
     {
         var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
         g.name = name; g.transform.position = pos; g.transform.localScale = scale;
-        g.GetComponent<Renderer>().material = Mat(color);
+        g.GetComponent<Renderer>().sharedMaterial = Mat(color);
         if (!solid) Destroy(g.GetComponent<Collider>());
         return g;
     }
@@ -99,7 +106,7 @@ public class WorldBootstrap : MonoBehaviour
         var crown=GameObject.CreatePrimitive(PrimitiveType.Sphere);
         crown.name="TreeCrown"; crown.transform.position=p+Vector3.up*3f;
         crown.transform.localScale=new Vector3(2.6f,3.0f,2.6f);
-        crown.GetComponent<Renderer>().material=Mat(new Color(.10f,.24f,.28f));
+        crown.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.10f,.24f,.28f));
         Destroy(crown.GetComponent<Collider>());
         var snow = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         snow.name = "Snow on tree"; snow.transform.position = p + Vector3.up * 4.0f;

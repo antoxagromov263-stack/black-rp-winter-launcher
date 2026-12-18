@@ -6,6 +6,8 @@ public class MobileHUD : MonoBehaviour
 {
     ThirdPersonController player;
     ThirdPersonCamera gameCamera;
+    VehicleController activeVehicle;
+    Text vehicleHint;
 
     void Start()
     {
@@ -36,6 +38,10 @@ public class MobileHUD : MonoBehaviour
         CreateJoystick(canvas.transform);
         MakeButton(canvas.transform, "JUMP", new Vector2(-145, 145), new Vector2(128, 128), () => { if (player) player.Jump(); });
         MakeButton(canvas.transform, "RUN", new Vector2(-300, 140), new Vector2(112, 96), ToggleRun);
+        MakeButton(canvas.transform, "CAR", new Vector2(-145, 290), new Vector2(128, 88), ToggleVehicle);
+
+        vehicleHint = MakeText(canvas.transform, "CAR: find a vehicle nearby", new Vector2(28, -62), 18);
+        vehicleHint.alignment = TextAnchor.UpperLeft;
 
         var title = MakeText(canvas.transform, "FROST DISTRICT  •  SUNSET BAY", new Vector2(28, -24), 22);
         title.alignment = TextAnchor.UpperLeft;
@@ -44,6 +50,73 @@ public class MobileHUD : MonoBehaviour
     void ToggleRun()
     {
         if (player) player.RunHeld = !player.RunHeld;
+    }
+
+    void ToggleVehicle()
+    {
+        if (activeVehicle != null)
+        {
+            ExitVehicle();
+            return;
+        }
+
+        if (!player) return;
+        VehicleController[] vehicles = FindObjectsOfType<VehicleController>();
+        VehicleController nearest = null;
+        float bestDistance = 7.5f;
+        foreach (VehicleController vehicle in vehicles)
+        {
+            float distance = Vector3.Distance(player.transform.position, vehicle.transform.position);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                nearest = vehicle;
+            }
+        }
+
+        if (nearest == null)
+        {
+            if (vehicleHint) vehicleHint.text = "No vehicle nearby";
+            return;
+        }
+
+        activeVehicle = nearest;
+        activeVehicle.SetOccupied(true);
+        player.MoveInput = Vector2.zero;
+        player.RunHeld = false;
+        player.enabled = false;
+        Collider playerCollider = player.GetComponent<Collider>();
+        if (playerCollider) playerCollider.enabled = false;
+        Rigidbody playerBody = player.GetComponent<Rigidbody>();
+        if (playerBody)
+        {
+            playerBody.velocity = Vector3.zero;
+            playerBody.isKinematic = true;
+        }
+        foreach (Renderer renderer in player.GetComponentsInChildren<Renderer>())
+            renderer.enabled = false;
+
+        gameCamera.target = activeVehicle.transform;
+        if (vehicleHint) vehicleHint.text = "DRIVING • CAR to exit";
+    }
+
+    void ExitVehicle()
+    {
+        if (!player || !activeVehicle) return;
+        activeVehicle.SetOccupied(false);
+        player.transform.position = activeVehicle.transform.position + activeVehicle.transform.right * 2.2f + Vector3.up;
+        player.transform.rotation = activeVehicle.transform.rotation;
+
+        Rigidbody playerBody = player.GetComponent<Rigidbody>();
+        if (playerBody) playerBody.isKinematic = false;
+        Collider playerCollider = player.GetComponent<Collider>();
+        if (playerCollider) playerCollider.enabled = true;
+        foreach (Renderer renderer in player.GetComponentsInChildren<Renderer>())
+            renderer.enabled = true;
+        player.enabled = true;
+        gameCamera.target = player.transform;
+        activeVehicle = null;
+        if (vehicleHint) vehicleHint.text = "CAR: find a vehicle nearby";
     }
 
     void CreateJoystick(Transform parent)

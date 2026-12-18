@@ -58,13 +58,13 @@ private class WorldRenderer : GLSurfaceView.Renderer {
     @Volatile var moveX = 0f
     @Volatile var moveY = 0f
     @Volatile var jumping = false
-    @Volatile var punching = false
+    @Volatile var running = false
     @Volatile var inCar = false
     @Volatile var playerX = 0f
     @Volatile var playerZ = 0f
     private var jumpHeight = 0f
     private var jumpVelocity = 0f
-    private var punchTime = 0f
+    private var gaitPhase = 0f
     private var program = 0
     private var positionHandle = 0
     private var colorHandle = 0
@@ -125,15 +125,16 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         val now = System.nanoTime()
         val dt = ((now - lastTime) / 1e9).toFloat().coerceIn(0f, 0.05f)
         lastTime = now
-        val speed = if (inCar) 8f else 3.2f
-        playerX = (playerX + moveX * speed * dt).coerceIn(-24f, 24f)
-        playerZ = (playerZ - moveY * speed * dt).coerceIn(-34f, 34f)
+        val moving = sqrt(moveX*moveX + moveY*moveY).coerceIn(0f,1f)
+        val speed = if (inCar) 8f else if (running) 6.2f else 3.5f
+        playerX = (playerX + moveX * speed * dt).coerceIn(-56f, 56f)
+        playerZ = (playerZ - moveY * speed * dt).coerceIn(-82f, 82f)
+        if (moving > 0.04f) gaitPhase += dt * (if (running) 13f else 8f) * moving
         if (jumping && jumpHeight <= 0.01f) jumpVelocity = 5.2f
         jumpHeight = (jumpHeight + jumpVelocity * dt).coerceAtLeast(0f)
         jumpVelocity -= 12f * dt
         if (jumpHeight == 0f) jumpVelocity = 0f
-        if (punching) punchTime = 0.22f
-        punchTime = (punchTime - dt).coerceAtLeast(0f)
+        
 
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val eyeX = playerX
@@ -146,44 +147,52 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         cube.position(0)
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 12, cube)
 
-        box(0f,-0.25f,0f,90f,0.4f,100f, floatArrayOf(0.24f,0.58f,0.28f,1f))
-        box(0f,-0.02f,0f,9f,0.08f,100f, floatArrayOf(0.20f,0.22f,0.24f,1f))
-        box(0f,0.04f,0f,0.16f,0.02f,100f, floatArrayOf(0.95f,0.82f,0.35f,1f))
-        for (z in -40..40 step 8) {
-            box(-5.1f,0.02f,z.toFloat(),1.1f,0.12f,7f, floatArrayOf(0.72f,0.72f,0.68f,1f))
-            box(5.1f,0.02f,z.toFloat(),1.1f,0.12f,7f, floatArrayOf(0.72f,0.72f,0.68f,1f))
+        // Expanded district ground, avenue and a connected street grid.
+        box(0f,-0.25f,0f,150f,0.4f,200f,floatArrayOf(0.24f,0.56f,0.29f,1f))
+        box(0f,-0.02f,0f,10f,0.08f,200f,floatArrayOf(0.19f,0.21f,0.23f,1f))
+        box(0f,0.04f,0f,0.14f,0.02f,200f,floatArrayOf(0.96f,0.79f,0.31f,1f))
+        for (xRoad in listOf(-40f,-20f,20f,40f)) {
+            box(xRoad,-0.01f,0f,7.5f,0.09f,200f,floatArrayOf(0.20f,0.22f,0.24f,1f))
+            for (z in -90..90 step 12) box(xRoad-0.8f,0.045f,z.toFloat(),0.12f,0.02f,5f,floatArrayOf(0.91f,0.88f,0.77f,1f))
         }
-        // Straight sidewalks and a regular two-sided residential block layout.
-        box(-6.0f,0.03f,0f,2.0f,0.16f,100f,floatArrayOf(0.68f,0.70f,0.65f,1f))
-        box(6.0f,0.03f,0f,2.0f,0.16f,100f,floatArrayOf(0.68f,0.70f,0.65f,1f))
-        for (z in -36..36 step 12) {
+        for (zRoad in listOf(-72f,-48f,-24f,0f,24f,48f,72f)) {
+            box(0f,-0.005f,zRoad,150f,0.09f,7.5f,floatArrayOf(0.20f,0.22f,0.24f,1f))
+            for (x in -70..70 step 12) box(x.toFloat(),0.045f,zRoad-0.8f,5f,0.02f,0.12f,floatArrayOf(0.91f,0.88f,0.77f,1f))
+        }
+        // Sidewalk ribbons alongside the central avenue.
+        box(-6.2f,0.03f,0f,2.0f,0.16f,200f,floatArrayOf(0.68f,0.70f,0.66f,1f))
+        box(6.2f,0.03f,0f,2.0f,0.16f,200f,floatArrayOf(0.68f,0.70f,0.66f,1f))
+        // Repeating residential and commercial blocks with aligned facades.
+        for (z in -84..84 step 24) {
             for (side in listOf(-1f,1f)) {
-                val bx=side*11.2f
-                val bz=z.toFloat()
-                val h=4.8f+(abs(z+48)%3)*0.7f
-                val wall=if(z%24==0) floatArrayOf(0.88f,0.79f,0.65f,1f) else floatArrayOf(0.72f,0.82f,0.85f,1f)
-                box(bx,h/2f,bz,7.0f,h,8.0f,wall)
-                box(bx,h+0.16f,bz,7.35f,0.32f,8.35f,floatArrayOf(0.30f,0.37f,0.42f,1f))
-                // Front facade: evenly spaced windows, entrance and subtle trim.
-                for (wx in -1..1) {
-                    box(bx+wx*2.0f,1.45f,bz-4.06f,1.05f,1.15f,0.10f,floatArrayOf(0.16f,0.43f,0.57f,1f))
-                    box(bx+wx*2.0f,3.35f,bz-4.06f,1.05f,1.10f,0.10f,floatArrayOf(0.16f,0.43f,0.57f,1f))
-                    box(bx+wx*2.0f,1.45f,bz-4.13f,1.14f,0.08f,0.12f,floatArrayOf(0.92f,0.88f,0.76f,1f))
+                for (lane in 0..1) {
+                    val bx=side*(13.5f+lane*14.5f)
+                    val bz=z.toFloat()
+                    val h=if(lane==0) 5.4f+(abs(z/24)%3)*0.8f else 7.0f+(abs(z/24)%2)*1.4f
+                    val wall=when((abs(z/24)+lane)%4){0->floatArrayOf(0.88f,0.78f,0.64f,1f);1->floatArrayOf(0.70f,0.81f,0.84f,1f);2->floatArrayOf(0.82f,0.83f,0.76f,1f);else->floatArrayOf(0.77f,0.70f,0.65f,1f)}
+                    box(bx,h/2f,bz,8.4f,h,10.5f,wall)
+                    box(bx,h+0.18f,bz,8.8f,0.36f,10.9f,floatArrayOf(0.28f,0.34f,0.39f,1f))
+                    box(bx,h+0.42f,bz,2.0f,0.18f,2.2f,floatArrayOf(0.73f,0.24f,0.18f,1f))
+                    for (floor in 0..1) for (wx in -1..1) {
+                        val wy=1.5f+floor*2.35f
+                        box(bx+wx*2.55f,wy,bz-5.31f,1.18f,1.12f,0.10f,floatArrayOf(0.12f,0.39f,0.54f,1f))
+                        box(bx+wx*2.55f,wy,bz-5.39f,1.27f,0.08f,0.12f,floatArrayOf(0.91f,0.87f,0.75f,1f))
+                        box(bx+wx*2.55f,wy,bz+5.31f,1.18f,1.12f,0.10f,floatArrayOf(0.12f,0.39f,0.54f,1f))
+                    }
+                    box(bx,0.95f,bz-5.38f,1.25f,1.85f,0.16f,floatArrayOf(0.34f,0.23f,0.17f,1f))
+                    box(bx,1.95f,bz-5.48f,1.45f,0.12f,0.18f,floatArrayOf(0.92f,0.76f,0.48f,1f))
+                    // Shopfront sign and awning for street-level variety.
+                    if(lane==0) {
+                        box(bx,2.65f,bz-5.43f,3.1f,0.42f,0.16f,floatArrayOf(0.12f,0.34f,0.43f,1f))
+                        box(bx,2.30f,bz-5.55f,3.5f,0.16f,0.42f,floatArrayOf(0.83f,0.31f,0.20f,1f))
+                    }
+                    tree(side*8.0f,bz+7.0f)
+                    box(side*7.0f,1.8f,bz-7f,0.12f,3.6f,0.12f,floatArrayOf(0.20f,0.23f,0.26f,1f))
+                    box(side*7.0f,3.65f,bz-7f,0.62f,0.16f,0.42f,floatArrayOf(0.98f,0.88f,0.58f,1f))
                 }
-                box(bx,0.92f,bz-4.12f,1.15f,1.82f,0.16f,floatArrayOf(0.34f,0.24f,0.19f,1f))
-                box(bx,1.92f,bz-4.22f,1.35f,0.12f,0.20f,floatArrayOf(0.90f,0.77f,0.50f,1f))
-                box(bx, h+0.42f,bz,1.0f,0.22f,1.0f,floatArrayOf(0.82f,0.27f,0.20f,1f))
-                // Side wall windows add depth when the camera moves.
-                box(bx+side*3.56f,2.0f,bz,0.10f,1.0f,1.25f,floatArrayOf(0.16f,0.43f,0.57f,1f))
-                tree(side*7.9f,bz+4.0f)
-                // Street lamps along the curb.
-                box(side*6.8f,1.8f,bz-3.5f,0.12f,3.6f,0.12f,floatArrayOf(0.20f,0.23f,0.26f,1f))
-                box(side*6.8f,3.65f,bz-3.5f,0.62f,0.16f,0.42f,floatArrayOf(0.98f,0.88f,0.58f,1f))
             }
         }
-        if (inCar) drawCar(playerX, 0f, playerZ)
-        else drawPerson(playerX, jumpHeight, playerZ)
-        drawCar(4.0f,0f,-5.5f)
+        if (inCar) drawCar(playerX,0f,playerZ) else drawPerson(playerX,jumpHeight,playerZ,gaitPhase,moving)
         GLES20.glDisableVertexAttribArray(positionHandle)
     }
 
@@ -193,27 +202,35 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         box(x,3.0f,z,1.35f,1.4f,1.35f,floatArrayOf(0.17f,0.54f,0.26f,1f))
     }
 
-    private fun drawPerson(x: Float, jump: Float, z: Float) {
+    private fun drawPerson(x: Float, jump: Float, z: Float, phase: Float, moving: Float) {
         val y = jump
         box(x,0.62f+y,z,0.42f,0.82f,0.34f,floatArrayOf(0.10f,0.28f,0.55f,1f))
         box(x,1.28f+y,z,0.62f,0.66f,0.38f,floatArrayOf(0.10f,0.42f,0.76f,1f))
         box(x,1.78f+y,z,0.46f,0.46f,0.44f,floatArrayOf(0.88f,0.66f,0.49f,1f))
         box(x,2.02f+y,z,0.48f,0.14f,0.46f,floatArrayOf(0.12f,0.13f,0.17f,1f))
-        box(x-0.18f,0.12f+y,z,0.20f,0.32f,0.24f,floatArrayOf(0.08f,0.10f,0.16f,1f))
-        box(x+0.18f,0.12f+y,z,0.20f,0.32f,0.24f,floatArrayOf(0.08f,0.10f,0.16f,1f))
-        val arm = if (punchTime>0f) 0.62f else 0.28f
-        box(x-0.42f,1.28f+y,z,0.18f,arm,0.20f,floatArrayOf(0.84f,0.61f,0.45f,1f))
-        box(x+0.42f,1.28f+y,z,0.18f,0.55f,0.20f,floatArrayOf(0.84f,0.61f,0.45f,1f))
+        val swing=kotlin.math.sin(phase)*0.28f*moving
+        box(x-0.18f,0.20f+y,z+swing,0.20f,0.40f,0.24f,floatArrayOf(0.08f,0.10f,0.16f,1f))
+        box(x+0.18f,0.20f+y,z-swing,0.20f,0.40f,0.24f,floatArrayOf(0.08f,0.10f,0.16f,1f))
+        box(x-0.42f,1.28f+y,z-swing*0.8f,0.18f,0.52f,0.20f,floatArrayOf(0.84f,0.61f,0.45f,1f))
+        box(x+0.42f,1.28f+y,z+swing*0.8f,0.18f,0.52f,0.20f,floatArrayOf(0.84f,0.61f,0.45f,1f))
     }
 
     private fun drawCar(x: Float,y: Float,z: Float) {
-        box(x,0.48f+y,z,2.05f,0.72f,3.5f,floatArrayOf(0.82f,0.12f,0.12f,1f))
-        box(x,1.02f+y,z+0.12f,1.55f,0.72f,1.75f,floatArrayOf(0.10f,0.25f,0.34f,1f))
-        box(x,0.38f+y,z-1.79f,1.92f,0.22f,0.18f,floatArrayOf(0.92f,0.88f,0.66f,1f))
-        box(x-0.94f,0.35f+y,z-0.95f,0.28f,0.58f,0.66f,floatArrayOf(0.06f,0.07f,0.08f,1f))
-        box(x+0.94f,0.35f+y,z-0.95f,0.28f,0.58f,0.66f,floatArrayOf(0.06f,0.07f,0.08f,1f))
-        box(x-0.94f,0.35f+y,z+1.05f,0.28f,0.58f,0.66f,floatArrayOf(0.06f,0.07f,0.08f,1f))
-        box(x+0.94f,0.35f+y,z+1.05f,0.28f,0.58f,0.66f,floatArrayOf(0.06f,0.07f,0.08f,1f))
+        // Detailed compact sedan: body, cabin, bumpers, glass, grille and lights.
+        box(x,0.52f+y,z,2.12f,0.76f,3.75f,floatArrayOf(0.78f,0.10f,0.10f,1f))
+        box(x,1.05f+y,z+0.12f,1.62f,0.82f,2.05f,floatArrayOf(0.08f,0.23f,0.32f,1f))
+        box(x,1.48f+y,z+0.12f,1.42f,0.10f,1.72f,floatArrayOf(0.72f,0.80f,0.82f,1f))
+        box(x,0.34f+y,z-1.94f,2.0f,0.22f,0.22f,floatArrayOf(0.24f,0.26f,0.28f,1f))
+        box(x,0.34f+y,z+1.94f,2.0f,0.22f,0.22f,floatArrayOf(0.24f,0.26f,0.28f,1f))
+        box(x,0.62f+y,z-1.91f,0.78f,0.25f,0.08f,floatArrayOf(0.14f,0.16f,0.18f,1f))
+        box(x-0.72f,0.70f+y,z-1.91f,0.38f,0.22f,0.08f,floatArrayOf(1f,0.88f,0.55f,1f))
+        box(x+0.72f,0.70f+y,z-1.91f,0.38f,0.22f,0.08f,floatArrayOf(1f,0.88f,0.55f,1f))
+        box(x-0.72f,0.68f+y,z+1.91f,0.34f,0.24f,0.08f,floatArrayOf(0.85f,0.05f,0.04f,1f))
+        box(x+0.72f,0.68f+y,z+1.91f,0.34f,0.24f,0.08f,floatArrayOf(0.85f,0.05f,0.04f,1f))
+        for (wx in listOf(-1f,1f)) for (wz in listOf(-0.95f,1.05f)) {
+            box(x+wx*1.02f,0.38f+y,z+wz,0.30f,0.62f,0.68f,floatArrayOf(0.045f,0.05f,0.06f,1f))
+            box(x+wx*1.18f,0.38f+y,z+wz,0.08f,0.28f,0.30f,floatArrayOf(0.48f,0.51f,0.53f,1f))
+        }
     }
 
     private fun box(x: Float,y: Float,z: Float,sx: Float,sy: Float,sz: Float,c: FloatArray) {
@@ -262,9 +279,9 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
         c.drawCircle(56f,55f,3f,p);c.drawCircle(178f,55f,3f,p);c.drawCircle(56f,163f,3f,p);c.drawCircle(178f,163f,3f,p)
         // Player position is clamped to the visible district map.
         p.color=android.graphics.Color.argb(110,0,0,0);c.drawCircle(112f,105f,9f,p)
-        p.color=cyan;c.drawCircle((112f+world.playerX*2.0f).coerceIn(39f,185f),(105f-world.playerZ*1.65f).coerceIn(39f,175f),5.5f,p)
+        p.color=cyan;c.drawCircle((112f+world.playerX*0.85f).coerceIn(39f,185f),(105f-world.playerZ*0.55f).coerceIn(39f,175f),5.5f,p)
         p.color=android.graphics.Color.WHITE;p.style=android.graphics.Paint.Style.STROKE;p.strokeWidth=1.5f
-        c.drawCircle((112f+world.playerX*2.0f).coerceIn(39f,185f),(105f-world.playerZ*1.65f).coerceIn(39f,175f),9f,p);p.style=android.graphics.Paint.Style.FILL
+        c.drawCircle((112f+world.playerX*0.85f).coerceIn(39f,185f),(105f-world.playerZ*0.55f).coerceIn(39f,175f),9f,p);p.style=android.graphics.Paint.Style.FILL
         text(c,"SUNSET BAY  •  MAP",32f,188f,10f,cyan)
         panel(c,w-270f,22f,w-22f,92f)
         text(c,"$  12 500",w-245f,62f,24f,android.graphics.Color.rgb(132,244,190))
@@ -275,12 +292,10 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
         p.color=android.graphics.Color.argb(95,5,12,22);c.drawCircle(jx,jy,76f,p)
         p.color=android.graphics.Color.argb(170,cyan shr 16 and 255,cyan shr 8 and 255,cyan and 255);c.drawCircle(jx+joyX*42f,jy+joyY*42f,31f,p)
         p.color=android.graphics.Color.argb(110,255,255,255);p.style=android.graphics.Paint.Style.STROKE;p.strokeWidth=2f;c.drawCircle(jx,jy,76f,p);p.style=android.graphics.Paint.Style.FILL
-        button(c,w-100f,h-112f,54f,"↑",cyan)
-        button(c,w-220f,h-82f,43f,"F",android.graphics.Color.rgb(255,174,88))
-        button(c,w-330f,h-82f,43f,if(world.inCar) "E" else "CAR",android.graphics.Color.rgb(125,194,255))
-        text(c,"JUMP",w-126f,h-35f,11f)
-        text(c,"PUNCH",w-252f,h-25f,10f)
-        text(c,if(world.inCar) "EXIT" else "DRIVE",w-363f,h-25f,10f)
+        button(c,w-104f,h-112f,54f,"↑",cyan)
+        button(c,w-232f,h-112f,48f,if(world.running) "RUN" else "WALK",android.graphics.Color.rgb(255,177,82))
+        text(c,"ПРЫЖОК",w-145f,h-35f,11f)
+        text(c,if(world.running) "БЕГ ВКЛ" else "БЕГ",w-262f,h-48f,11f)
     }
     private fun button(c: android.graphics.Canvas,x: Float,y: Float,r: Float,label: String,color: Int) {
         p.color=android.graphics.Color.argb(175,10,25,42);c.drawCircle(x,y,r+5,p)
@@ -294,9 +309,8 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val i=e.actionIndex; val x=e.getX(i); val y=e.getY(i)
                 if(x<w*0.38f && y>h*0.48f) { activePointer=e.getPointerId(i); updateJoy(x,y); return true }
-                if(x>w-150f && y>h-190f) { world.jumping=true; postDelayed({world.jumping=false},180); return true }
-                if(x>w-285f && x<w-175f && y>h-155f) { world.punching=true; postDelayed({world.punching=false},220); return true }
-                if(x>w-390f && x<w-285f && y>h-155f) { world.inCar=!world.inCar; invalidate(); return true }
+                if(x>w-165f && y>h-190f) { world.jumping=true; postDelayed({world.jumping=false},180); return true }
+                if(x>w-300f && x<w-165f && y>h-190f) { world.running=!world.running; invalidate(); return true }
                 return true
             }
             MotionEvent.ACTION_MOVE -> {

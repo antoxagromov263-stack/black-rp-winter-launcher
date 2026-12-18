@@ -15,7 +15,12 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Download repository source
+        run: |
+          curl -L --fail --retry 3 "https://codeload.github.com/antoxagromov263-stack/black-rp-winter-launcher/tar.gz/refs/heads/main" -o source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
+          cp -a source/. .
       - name: Install Godot 4.3 headless
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip

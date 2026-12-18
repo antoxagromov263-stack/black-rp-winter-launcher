@@ -136,6 +136,7 @@ func _make_city() -> void:
                 var wall: Color = palettes[(abs(z / 24) + lane * 2 + int(side + 1.0)) % palettes.size()]
                 _make_building(Vector3(bx, 0, float(z)), height, wall, lane == 0)
     _make_street_furniture()
+    _make_road_wear()
     _make_park_details()
     _make_parked_cars()
 
@@ -143,13 +144,21 @@ func _make_building(center: Vector3, height: float, wall_color: Color, shop: boo
     _box(self, center + Vector3(0, height * 0.5, 0), Vector3(8.4, height, 10.5), wall_color, true)
     _box(self, center + Vector3(0, height + 0.18, 0), Vector3(8.8, 0.36, 10.9), Color(0.20, 0.25, 0.30))
     _box(self, center + Vector3(0, height + 0.40, 0), Vector3(8.55, 0.12, 10.65), wall_color.darkened(0.20))
-    for floor in range(2):
+    var floor_count := 2 if height < 8.5 else 3
+    for floor in range(floor_count):
         for wx in range(-1, 2):
-            var wy := 1.65 + float(floor) * 2.5
+            var wy := 1.55 + float(floor) * 2.35
             for face in [-1.0, 1.0]:
                 _box(self, center + Vector3(float(wx) * 2.55, wy, face * 5.31), Vector3(1.35, 1.35, 0.12), Color(0.045, 0.16, 0.24))
                 _box(self, center + Vector3(float(wx) * 2.55, wy, face * 5.39), Vector3(1.13, 1.13, 0.05), Color(0.10, 0.39, 0.55), false, 0.28)
                 _box(self, center + Vector3(float(wx) * 2.55, wy - 0.74, face * 5.48), Vector3(1.48, 0.10, 0.32), Color(0.86, 0.82, 0.70))
+            if floor == 1 and wx != 0:
+                _make_balcony(center + Vector3(float(wx) * 2.55, wy - 0.62, -5.82))
+    for side in [-1.0, 1.0]:
+        for floor in range(floor_count):
+            var ac_y := 1.25 + float(floor) * 2.35
+            _box(self, center + Vector3(side * 4.34, ac_y, 2.2), Vector3(0.42, 0.52, 0.86), Color(0.76, 0.79, 0.80))
+            _box(self, center + Vector3(side * 4.57, ac_y, 2.2), Vector3(0.06, 0.32, 0.58), Color(0.32, 0.38, 0.40))
     _box(self, center + Vector3(0, 1.05, -5.38), Vector3(1.35, 2.0, 0.18), Color(0.27, 0.18, 0.13))
     _box(self, center + Vector3(-2.2, 0.52, -5.48), Vector3(1.55, 0.92, 0.18), Color(0.09, 0.25, 0.30))
     _box(self, center + Vector3(2.2, 0.52, -5.48), Vector3(1.55, 0.92, 0.18), Color(0.09, 0.25, 0.30))
@@ -163,6 +172,12 @@ func _make_building(center: Vector3, height: float, wall_color: Color, shop: boo
         sign.pixel_size = 0.006
         sign.modulate = Color(1.0, 0.91, 0.72)
         add_child(sign)
+
+func _make_balcony(pos: Vector3) -> void:
+    _box(self, pos, Vector3(1.85, 0.12, 0.72), Color(0.63, 0.66, 0.66))
+    _box(self, pos + Vector3(0, 0.43, -0.31), Vector3(1.85, 0.08, 0.08), Color(0.18, 0.22, 0.25))
+    for x in [-0.82, -0.42, 0.0, 0.42, 0.82]:
+        _box(self, pos + Vector3(x, 0.22, -0.31), Vector3(0.055, 0.42, 0.055), Color(0.22, 0.27, 0.29))
 
 func thirty_two() -> int:
     return 32
@@ -183,6 +198,64 @@ func _make_street_furniture() -> void:
             lamp_mesh.material_override = glow
             _make_tree(Vector3(side * 12.2, 0, float(z) - 5.0))
             _make_bench(Vector3(side * 11.7, 0, float(z) + 2.0), side)
+            _make_bin(Vector3(side * 10.9, 0, float(z) - 1.8))
+            _make_road_sign(Vector3(side * 12.0, 0, float(z) + 10.0), "P")
+            _make_bush(Vector3(side * 12.0, 0, float(z) - 8.0))
+    for crossing_z in [-48.0, 0.0, 48.0]:
+        _make_traffic_light(Vector3(-10.8, 0, crossing_z - 5.0))
+        _make_traffic_light(Vector3(10.8, 0, crossing_z + 5.0))
+
+func _make_bin(pos: Vector3) -> void:
+    _box(self, pos + Vector3(0, 0.48, 0), Vector3(0.48, 0.88, 0.48), Color(0.16, 0.30, 0.29))
+    _box(self, pos + Vector3(0, 0.94, 0), Vector3(0.54, 0.10, 0.54), Color(0.10, 0.17, 0.18))
+
+func _make_road_sign(pos: Vector3, caption: String) -> void:
+    _cylinder(self, pos + Vector3(0, 1.25, 0), 0.045, 2.5, Color(0.36, 0.39, 0.40))
+    _box(self, pos + Vector3(0, 2.25, 0), Vector3(0.72, 0.62, 0.10), Color(0.08, 0.35, 0.22))
+    var sign_text := Label3D.new()
+    sign_text.text = caption
+    sign_text.font_size = 30
+    sign_text.position = pos + Vector3(0, 2.18, -0.065)
+    sign_text.pixel_size = 0.006
+    sign_text.modulate = Color.WHITE
+    add_child(sign_text)
+
+func _make_traffic_light(pos: Vector3) -> void:
+    _cylinder(self, pos + Vector3(0, 2.1, 0), 0.055, 4.2, Color(0.16, 0.18, 0.20))
+    _box(self, pos + Vector3(0, 4.0, 0), Vector3(0.34, 0.92, 0.34), Color(0.045, 0.055, 0.065))
+    for i in range(3):
+        var bulb := _cylinder(self, pos + Vector3(0, 4.28 - float(i) * 0.28, -0.19), 0.095, 0.07, [Color(0.85, 0.12, 0.08), Color(0.92, 0.63, 0.08), Color(0.12, 0.72, 0.28)][i])
+        var mat := _material([Color(0.85, 0.12, 0.08), Color(0.92, 0.63, 0.08), Color(0.12, 0.72, 0.28)][i], 0.3)
+        mat.emission_enabled = true
+        mat.emission = mat.albedo_color
+        mat.emission_energy_multiplier = 0.25
+        bulb.material_override = mat
+
+func _make_bush(pos: Vector3) -> void:
+    for offset in [Vector3.ZERO, Vector3(0.42, 0.05, 0.12), Vector3(-0.38, 0.03, -0.10)]:
+        var shrub := MeshInstance3D.new()
+        var sphere := SphereMesh.new()
+        sphere.radius = 0.48
+        sphere.height = 0.72
+        shrub.mesh = sphere
+        shrub.position = pos + offset + Vector3(0, 0.40, 0)
+        shrub.material_override = _material(Color(0.10, 0.31, 0.17))
+        add_child(shrub)
+
+func _make_road_wear() -> void:
+    # Small irregular dark patches and repaired seams break up the clean asphalt.
+    for i in range(34):
+        var z := -88.0 + float((i * 37) % 176)
+        var x := -7.0 + float((i * 19) % 14)
+        var length := 0.7 + float(i % 4) * 0.35
+        var crack := _box(self, Vector3(x, 0.012, z), Vector3(0.035, 0.012, length), Color(0.055, 0.065, 0.070))
+        crack.rotation.y = float(i % 7) * 0.19
+    for z in [-60.0, -12.0, 36.0, 84.0]:
+        for side in [-1.0, 1.0]:
+            _box(self, Vector3(side * 9.0, 0.018, z), Vector3(0.52, 0.018, 2.4), Color(0.18, 0.17, 0.14))
+    for z in [-32.0, -8.0, 16.0, 40.0, 64.0]:
+        for side in [-1.0, 1.0]:
+            _box(self, Vector3(side * 7.25, 0.035, z), Vector3(0.10, 0.025, 5.0), Color(0.83, 0.85, 0.82))
 
 func _make_tree(pos: Vector3) -> void:
     _cylinder(self, pos + Vector3(0, 0.9, 0), 0.22, 1.8, Color(0.30, 0.17, 0.09))

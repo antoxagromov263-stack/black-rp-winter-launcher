@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#080D20">
+    <com.blackrp.winterlauncher.LoadingBackdrop
+        android:layout_width="match_parent" android:layout_height="match_parent"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center" android:padding="32dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="FROST DISTRICT  /  BOOT SEQUENCE"
+            android:textColor="#8BD8FF" android:textStyle="bold" android:letterSpacing="0.16"
+            android:textSize="12sp"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" android:text="ГОТОВИМСЯ К ЗАПУСКУ"
+            android:textColor="#F2F8FF" android:textSize="30sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/loadingStatus" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginTop="18dp"
+            android:text="ПРОВЕРКА РЕСУРСОВ" android:textColor="#8BD8FF"
+            android:textStyle="bold" android:textSize="13sp"/>
+        <ProgressBar android:layout_width="260dp" android:layout_height="5dp"
+            android:layout_marginTop="18dp" style="?android:attr/progressBarStyleHorizontal"
+            android:indeterminate="true" android:indeterminateTint="#75D9FF"
+            android:progressTint="#75D9FF"/>
+        <TextView android:id="@+id/loadingDetails" android:layout_width="560dp"
+            android:layout_height="wrap_content" android:layout_marginTop="16dp"
+            android:gravity="center" android:text="Проверяем подготовку..."
+            android:textColor="#B9CDE0" android:textSize="13sp"/>
+        <Button android:id="@+id/continueButton" android:layout_width="300dp"
+            android:layout_height="58dp" android:layout_marginTop="24dp"
+            android:text="ПРОДОЛЖИТЬ В ИГРУ  →" android:textColor="#071522"
+            android:textStyle="bold" android:textSize="16sp"
+            android:backgroundTint="#75D9FF"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="ФАЙЛЫ ОБНОВЛЕНИЯ ПОДКЛЮЧИМ СЛЕДУЮЩИМ ЭТАПОМ"
+            android:textColor="#718BA8" android:textSize="10sp"/>
+    </LinearLayout>
+</FrameLayout>

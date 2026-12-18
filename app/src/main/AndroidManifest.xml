@@ -1,8 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <queries><package android:name="com.storm.russia"/></queries>
-    <application android:theme="@style/AppTheme" android:label="BLACK RP • Frost District"
-        android:allowBackup="false">
+    <application android:theme="@style/AppTheme" android:label="FROST DISTRICT"
+        android:allowBackup="false" android:hardwareAccelerated="true">
+        <activity android:name=".GameActivity" android:screenOrientation="landscape" android:exported="false"/>
         <activity android:name=".LoadingActivity" android:screenOrientation="landscape" android:exported="false"/>
         <activity android:name=".MainActivity" android:screenOrientation="landscape" android:exported="true">
             <intent-filter>

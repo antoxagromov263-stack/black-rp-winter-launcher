@@ -48,7 +48,9 @@ jobs:
           mkdir -p /tmp/godot-templates "$HOME/.local/share/godot/export_templates/4.3.stable"
           unzip -q export_templates.tpz -d /tmp/godot-templates
           find /tmp/godot-templates -name android_debug.apk -exec cp {} "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk" \;
+          find /tmp/godot-templates -name android_release.apk -exec cp {} "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk" \;
           test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
 
       - name: Configure Godot Android SDK paths
         run: |
@@ -72,7 +74,7 @@ jobs:
       - name: Export Godot Android APK
         run: |
           mkdir -p godot/build
-          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path godot --export-debug "Android" godot/build/FROST-DISTRICT.apk
+          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --verbose --path godot --export-debug "Android" godot/build/FROST-DISTRICT.apk
           test -s godot/build/FROST-DISTRICT.apk
 
       - name: Upload Godot APK

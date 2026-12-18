@@ -19,6 +19,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 class GameActivity : Activity() {
+    private lateinit var gameSurface: GLSurfaceView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
@@ -29,15 +31,25 @@ class GameActivity : Activity() {
                 or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                 or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
         val world = WorldRenderer()
-        val gl = GLSurfaceView(this).apply {
+        gameSurface = GLSurfaceView(this).apply {
             setEGLContextClientVersion(2)
             setRenderer(world)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         }
         val root = FrameLayout(this)
-        root.addView(gl, FrameLayout.LayoutParams(-1, -1))
+        root.addView(gameSurface, FrameLayout.LayoutParams(-1, -1))
         root.addView(GameHud(this, world), FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
+    }
+
+    override fun onPause() {
+        if (::gameSurface.isInitialized) gameSurface.onPause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::gameSurface.isInitialized) gameSurface.onResume()
     }
 }
 
@@ -81,8 +93,17 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         val fragment = "precision mediump float; uniform vec4 uColor; void main(){ gl_FragColor=uColor; }"
         val vs = shader(GLES20.GL_VERTEX_SHADER, vertex)
         val fs = shader(GLES20.GL_FRAGMENT_SHADER, fragment)
+        val compileStatus = IntArray(1)
+        GLES20.glGetShaderiv(vs, GLES20.GL_COMPILE_STATUS, compileStatus, 0)
+        if (compileStatus[0] == 0) throw IllegalStateException("Vertex shader compilation failed: ${GLES20.glGetShaderInfoLog(vs)}")
+        GLES20.glGetShaderiv(fs, GLES20.GL_COMPILE_STATUS, compileStatus, 0)
+        if (compileStatus[0] == 0) throw IllegalStateException("Fragment shader compilation failed: ${GLES20.glGetShaderInfoLog(fs)}")
         program = GLES20.glCreateProgram()
         GLES20.glAttachShader(program, vs); GLES20.glAttachShader(program, fs); GLES20.glLinkProgram(program)
+        val linkStatus = IntArray(1)
+        GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, linkStatus, 0)
+        if (linkStatus[0] == 0) throw IllegalStateException("Shader program link failed: ${GLES20.glGetProgramInfoLog(program)}")
+        GLES20.glDeleteShader(vs); GLES20.glDeleteShader(fs)
         positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
         colorHandle = GLES20.glGetUniformLocation(program, "uColor")
         mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")

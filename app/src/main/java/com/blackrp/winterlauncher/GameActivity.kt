@@ -152,17 +152,33 @@ private class WorldRenderer : GLSurfaceView.Renderer {
             box(-5.1f,0.02f,z.toFloat(),1.1f,0.12f,7f, floatArrayOf(0.72f,0.72f,0.68f,1f))
             box(5.1f,0.02f,z.toFloat(),1.1f,0.12f,7f, floatArrayOf(0.72f,0.72f,0.68f,1f))
         }
-        for (x in -20..20 step 10) for (z in -30..30 step 12) {
-            val side = if ((x + z) % 20 == 0) -1f else 1f
-            val bx = x + side * 8f
-            val bz = z.toFloat()
-            val h = 3.5f + ((x * x + z * z) % 5)
-            box(bx,h/2f,bz,5.4f,h,5.8f, if (x % 2 == 0) floatArrayOf(0.88f,0.83f,0.70f,1f) else floatArrayOf(0.70f,0.79f,0.83f,1f))
-            box(bx,h+0.12f,bz,5.7f,0.24f,6.1f,floatArrayOf(0.35f,0.43f,0.47f,1f))
-            for (wy in 1..2) for (wx in -1..1) box(bx+wx*1.35f,wy*1.05f,bz-2.94f,0.62f,0.72f,0.08f,floatArrayOf(0.20f,0.55f,0.68f,1f))
-        }
-        for (z in -35..35 step 9) {
-            tree(-7.4f,z.toFloat()); tree(7.4f,z.toFloat())
+        // Straight sidewalks and a regular two-sided residential block layout.
+        box(-6.0f,0.03f,0f,2.0f,0.16f,100f,floatArrayOf(0.68f,0.70f,0.65f,1f))
+        box(6.0f,0.03f,0f,2.0f,0.16f,100f,floatArrayOf(0.68f,0.70f,0.65f,1f))
+        for (z in -36..36 step 12) {
+            for (side in listOf(-1f,1f)) {
+                val bx=side*11.2f
+                val bz=z.toFloat()
+                val h=4.8f+(abs(z+48)%3)*0.7f
+                val wall=if(z%24==0) floatArrayOf(0.88f,0.79f,0.65f,1f) else floatArrayOf(0.72f,0.82f,0.85f,1f)
+                box(bx,h/2f,bz,7.0f,h,8.0f,wall)
+                box(bx,h+0.16f,bz,7.35f,0.32f,8.35f,floatArrayOf(0.30f,0.37f,0.42f,1f))
+                // Front facade: evenly spaced windows, entrance and subtle trim.
+                for (wx in -1..1) {
+                    box(bx+wx*2.0f,1.45f,bz-4.06f,1.05f,1.15f,0.10f,floatArrayOf(0.16f,0.43f,0.57f,1f))
+                    box(bx+wx*2.0f,3.35f,bz-4.06f,1.05f,1.10f,0.10f,floatArrayOf(0.16f,0.43f,0.57f,1f))
+                    box(bx+wx*2.0f,1.45f,bz-4.13f,1.14f,0.08f,0.12f,floatArrayOf(0.92f,0.88f,0.76f,1f))
+                }
+                box(bx,0.92f,bz-4.12f,1.15f,1.82f,0.16f,floatArrayOf(0.34f,0.24f,0.19f,1f))
+                box(bx,1.92f,bz-4.22f,1.35f,0.12f,0.20f,floatArrayOf(0.90f,0.77f,0.50f,1f))
+                box(bx, h+0.42f,bz,1.0f,0.22f,1.0f,floatArrayOf(0.82f,0.27f,0.20f,1f))
+                // Side wall windows add depth when the camera moves.
+                box(bx+side*3.56f,2.0f,bz,0.10f,1.0f,1.25f,floatArrayOf(0.16f,0.43f,0.57f,1f))
+                tree(side*7.9f,bz+4.0f)
+                // Street lamps along the curb.
+                box(side*6.8f,1.8f,bz-3.5f,0.12f,3.6f,0.12f,floatArrayOf(0.20f,0.23f,0.26f,1f))
+                box(side*6.8f,3.65f,bz-3.5f,0.62f,0.16f,0.42f,floatArrayOf(0.98f,0.88f,0.58f,1f))
+            }
         }
         if (inCar) drawCar(playerX, 0f, playerZ)
         else drawPerson(playerX, jumpHeight, playerZ)
@@ -227,12 +243,28 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
     override fun onDraw(c: android.graphics.Canvas) {
         super.onDraw(c)
         val w=width.toFloat(); val h=height.toFloat()
-        panel(c,22f,22f,190f,174f)
-        p.color=android.graphics.Color.argb(255,35,78,79);c.drawCircle(106f,98f,58f,p)
-        p.color=android.graphics.Color.rgb(90,142,101);c.drawRect(48f,91f,164f,105f,p)
-        p.color=android.graphics.Color.rgb(65,75,82);c.drawRect(98f,40f,114f,157f,p)
-        p.color=cyan;c.drawCircle(106f+world.playerX*1.2f,98f+world.playerZ*1.2f,5f,p)
-        text(c,"SUNSET BAY",36f,164f,12f,cyan)
+        // Detailed top-down minimap with road grid, block footprints and player marker.
+        panel(c,20f,20f,204f,194f)
+        p.color=android.graphics.Color.rgb(28,55,59);c.drawRoundRect(31f,31f,193f,183f,15f,15f,p)
+        p.color=android.graphics.Color.rgb(67,112,83);c.drawRect(35f,35f,189f,179f,p)
+        // Main avenue and crossing streets.
+        p.color=android.graphics.Color.rgb(54,65,72);c.drawRect(94f,34f,130f,180f,p)
+        c.drawRect(35f,94f,189f,116f,p)
+        p.color=android.graphics.Color.rgb(225,204,137);p.strokeWidth=2f
+        c.drawLine(112f,36f,112f,178f,p);c.drawLine(36f,105f,188f,105f,p)
+        // Building footprints are drawn at the same regular positions as the 3D city.
+        val blocks=floatArrayOf(48f,49f,70f,69f,145f,49f,167f,69f,48f,129f,70f,150f,145f,129f,167f,150f)
+        p.color=android.graphics.Color.rgb(211,190,157)
+        var bi=0
+        while(bi<blocks.size) { c.drawRoundRect(blocks[bi],blocks[bi+1],blocks[bi]+15f,blocks[bi+1]+13f,3f,3f,p); bi+=2 }
+        p.color=android.graphics.Color.rgb(111,184,207)
+        c.drawCircle(56f,55f,3f,p);c.drawCircle(178f,55f,3f,p);c.drawCircle(56f,163f,3f,p);c.drawCircle(178f,163f,3f,p)
+        // Player position is clamped to the visible district map.
+        p.color=android.graphics.Color.argb(110,0,0,0);c.drawCircle(112f,105f,9f,p)
+        p.color=cyan;c.drawCircle((112f+world.playerX*2.0f).coerceIn(39f,185f),(105f-world.playerZ*1.65f).coerceIn(39f,175f),5.5f,p)
+        p.color=android.graphics.Color.WHITE;p.style=android.graphics.Paint.Style.STROKE;p.strokeWidth=1.5f
+        c.drawCircle((112f+world.playerX*2.0f).coerceIn(39f,185f),(105f-world.playerZ*1.65f).coerceIn(39f,175f),9f,p);p.style=android.graphics.Paint.Style.FILL
+        text(c,"SUNSET BAY  •  MAP",32f,188f,10f,cyan)
         panel(c,w-270f,22f,w-22f,92f)
         text(c,"$  12 500",w-245f,62f,24f,android.graphics.Color.rgb(132,244,190))
         text(c,"HP  100     LVL  01",w-245f,82f,11f)

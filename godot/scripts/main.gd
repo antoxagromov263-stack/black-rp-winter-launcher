@@ -1,11 +1,27 @@
 extends Node3D
 
 const PLAYER_START := Vector3(0.0, 1.0, 8.0)
+const WALK_SPEED := 4.2
+const RUN_SPEED := 6.8
+const GROUND_ACCELERATION := 24.0
+const GROUND_DECELERATION := 30.0
+const AIR_ACCELERATION := 8.0
+const GRAVITY := 22.0
+const JUMP_VELOCITY := 7.2
+const CAMERA_OFFSET := Vector3(0.0, 5.2, 8.8)
+
 var player: CharacterBody3D
 var camera: Camera3D
+var visual_root: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
+var left_arm: Node3D
+var right_arm: Node3D
 var move_input := Vector2.ZERO
 var running := false
-var jump_requested := false
+var jump_just_pressed := false
+var walk_phase := 0.0
+var hud: CanvasLayer
 
 func _ready() -> void:
     _make_environment()
@@ -61,7 +77,6 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, collision: 
 
 func _make_city() -> void:
     _box(self, Vector3(0, -0.35, 0), Vector3(150, 0.5, 200), Color(0.25, 0.48, 0.29))
-    # Central avenue and the same street grid as the existing Sunset Bay prototype.
     _box(self, Vector3(0, -0.04, 0), Vector3(10, 0.12, 200), Color(0.12, 0.14, 0.17))
     _box(self, Vector3(0, 0.03, 0), Vector3(0.12, 0.025, 200), Color(0.95, 0.78, 0.35))
     for x_road in [-40.0, -20.0, 20.0, 40.0]:
@@ -90,63 +105,156 @@ func _make_building(center: Vector3, height: float, wall_color: Color, shop: boo
         for wx in range(-1, 2):
             var wy := 1.5 + float(floor) * 2.35
             for face in [-1.0, 1.0]:
-                _box(self, center + Vector3(float(wx) * 2.55, wy, face * 5.31), Vector3(1.18, 1.12, 0.10), Color(0.10, 0.34, 0.48), false)
-                _box(self, center + Vector3(float(wx) * 2.55, wy - 0.62, face * 5.42), Vector3(1.32, 0.09, 0.28), Color(0.86, 0.82, 0.70), false)
+                _box(self, center + Vector3(float(wx) * 2.55, wy, face * 5.31), Vector3(1.18, 1.12, 0.10), Color(0.10, 0.34, 0.48))
+                _box(self, center + Vector3(float(wx) * 2.55, wy - 0.62, face * 5.42), Vector3(1.32, 0.09, 0.28), Color(0.86, 0.82, 0.70))
     _box(self, center + Vector3(0, 0.95, -5.38), Vector3(1.25, 1.85, 0.16), Color(0.30, 0.20, 0.15))
     if shop:
         _box(self, center + Vector3(0, 2.65, -5.43), Vector3(3.1, 0.42, 0.16), Color(0.08, 0.28, 0.36))
         _box(self, center + Vector3(0, 2.30, -5.55), Vector3(3.5, 0.16, 0.42), Color(0.80, 0.27, 0.17))
 
+func _add_visual_box(parent: Node3D, position: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+    var part := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    part.mesh = mesh
+    part.material_override = _material(color)
+    part.position = position
+    parent.add_child(part)
+    return part
+
 func _make_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Player"
     player.position = PLAYER_START
-    var capsule := CapsuleMesh.new()
-    capsule.radius = 0.42
-    capsule.height = 1.8
-    var visual := MeshInstance3D.new()
-    visual.mesh = capsule
-    visual.position.y = 0.9
-    visual.material_override = _material(Color(0.18, 0.38, 0.72))
-    player.add_child(visual)
+    player.floor_snap_length = 0.25
+    player.floor_max_angle = deg_to_rad(48.0)
+
     var shape_node := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
-    shape.radius = 0.42
-    shape.height = 1.8
+    shape.radius = 0.36
+    shape.height = 1.75
     shape_node.shape = shape
-    shape_node.position.y = 0.9
+    shape_node.position.y = 0.88
     player.add_child(shape_node)
+
+    visual_root = Node3D.new()
+    visual_root.position.y = 0.0
+    player.add_child(visual_root)
+    _add_visual_box(visual_root, Vector3(0, 1.08, 0), Vector3(0.62, 0.72, 0.34), Color(0.12, 0.34, 0.72))
+    var head := MeshInstance3D.new()
+    var head_mesh := SphereMesh.new()
+    head_mesh.radius = 0.23
+    head_mesh.height = 0.46
+    head.mesh = head_mesh
+    head.position = Vector3(0, 1.68, 0)
+    head.material_override = _material(Color(0.86, 0.68, 0.54))
+    visual_root.add_child(head)
+
+    left_arm = Node3D.new()
+    left_arm.position = Vector3(-0.39, 1.36, 0)
+    visual_root.add_child(left_arm)
+    _add_visual_box(left_arm, Vector3(0, -0.27, 0), Vector3(0.19, 0.62, 0.22), Color(0.10, 0.29, 0.62))
+    right_arm = Node3D.new()
+    right_arm.position = Vector3(0.39, 1.36, 0)
+    visual_root.add_child(right_arm)
+    _add_visual_box(right_arm, Vector3(0, -0.27, 0), Vector3(0.19, 0.62, 0.22), Color(0.10, 0.29, 0.62))
+
+    left_leg = Node3D.new()
+    left_leg.position = Vector3(-0.17, 0.76, 0)
+    visual_root.add_child(left_leg)
+    _add_visual_box(left_leg, Vector3(0, -0.27, 0), Vector3(0.23, 0.62, 0.25), Color(0.12, 0.15, 0.22))
+    right_leg = Node3D.new()
+    right_leg.position = Vector3(0.17, 0.76, 0)
+    visual_root.add_child(right_leg)
+    _add_visual_box(right_leg, Vector3(0, -0.27, 0), Vector3(0.23, 0.62, 0.25), Color(0.12, 0.15, 0.22))
     add_child(player)
 
 func _make_camera() -> void:
     camera = Camera3D.new()
     camera.current = true
-    camera.position = Vector3(0, 5.5, 9.5)
+    camera.position = PLAYER_START + CAMERA_OFFSET
     add_child(camera)
-    camera.look_at(PLAYER_START + Vector3(0, 0.8, -2.0), Vector3.UP)
+    camera.look_at(PLAYER_START + Vector3(0, 1.0, 0), Vector3.UP)
 
 func _make_mobile_hud() -> void:
     var hud_script = load("res://scripts/mobile_hud.gd")
-    var hud = hud_script.new()
-    hud.move_changed.connect(func(value: Vector2): move_input = value)
-    hud.jump_changed.connect(func(pressed: bool): jump_requested = pressed)
-    hud.run_changed.connect(func(pressed: bool): running = pressed)
+    hud = hud_script.new()
+    hud.move_changed.connect(_on_move_changed)
+    hud.jump_changed.connect(_on_jump_changed)
+    hud.run_changed.connect(_on_run_changed)
     add_child(hud)
 
-func _physics_process(_delta: float) -> void:
+func _on_move_changed(value: Vector2) -> void:
+    move_input = value
+
+func _on_jump_changed(pressed: bool) -> void:
+    if pressed and not jump_requested:
+        jump_just_pressed = true
+    jump_requested = pressed
+
+func _on_run_changed(pressed: bool) -> void:
+    running = pressed
+
+func _physics_process(delta: float) -> void:
     if player == null:
         return
-    var keyboard := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-    var input_dir := move_input if move_input.length() > 0.05 else keyboard
-    var direction := Vector3(input_dir.x, 0.0, input_dir.y)
-    var speed := 8.0 if running else 5.0
-    player.velocity.x = direction.x * speed
-    player.velocity.z = direction.z * speed
-    if jump_requested and player.is_on_floor():
-        player.velocity.y = 7.0
+
+    var input_vector := move_input
+    if input_vector.length() < 0.05:
+        input_vector = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+
+    # Movement follows the camera direction, so joystick up always means forward.
+    var camera_right := camera.global_transform.basis.x
+    camera_right.y = 0.0
+    camera_right = camera_right.normalized()
+    var camera_back := camera.global_transform.basis.z
+    camera_back.y = 0.0
+    camera_back = camera_back.normalized()
+    var wish_direction := camera_right * input_vector.x + camera_back * input_vector.y
+    if wish_direction.length() > 1.0:
+        wish_direction = wish_direction.normalized()
+
+    var target_speed := RUN_SPEED if running else WALK_SPEED
+    var acceleration := GROUND_ACCELERATION if player.is_on_floor() else AIR_ACCELERATION
+    var horizontal_velocity := Vector3(player.velocity.x, 0.0, player.velocity.z)
+    var target_velocity := wish_direction * target_speed
+    if wish_direction.length() > 0.05:
+        horizontal_velocity = horizontal_velocity.move_toward(target_velocity, acceleration * delta)
+    else:
+        horizontal_velocity = horizontal_velocity.move_toward(Vector3.ZERO, GROUND_DECELERATION * delta)
+    player.velocity.x = horizontal_velocity.x
+    player.velocity.z = horizontal_velocity.z
+
+    if jump_just_pressed and player.is_on_floor():
+        player.velocity.y = JUMP_VELOCITY
+    jump_just_pressed = false
     if not player.is_on_floor():
-        player.velocity.y -= 20.0 * _delta
+        player.velocity.y -= GRAVITY * delta
+    elif player.velocity.y < 0.0:
+        player.velocity.y = 0.0
+
     player.move_and_slide()
-    var target := player.global_position + Vector3(0, 5.5, 9.5)
-    camera.global_position = camera.global_position.lerp(target, 0.08)
-    camera.look_at(player.global_position + Vector3(0, 0.8, -2.0), Vector3.UP)
+
+    if wish_direction.length() > 0.08:
+        var target_yaw := atan2(wish_direction.x, wish_direction.z)
+        visual_root.rotation.y = lerp_angle(visual_root.rotation.y, target_yaw, minf(12.0 * delta, 1.0))
+
+    var horizontal_speed := Vector2(player.velocity.x, player.velocity.z).length()
+    if horizontal_speed > 0.15 and player.is_on_floor():
+        walk_phase += delta * (10.0 if running else 7.0) * minf(horizontal_speed / WALK_SPEED, 1.5)
+        var swing := sin(walk_phase) * 0.48
+        left_leg.rotation.x = swing
+        right_leg.rotation.x = -swing
+        left_arm.rotation.x = -swing * 0.72
+        right_arm.rotation.x = swing * 0.72
+    else:
+        left_leg.rotation.x = lerp_angle(left_leg.rotation.x, 0.0, minf(10.0 * delta, 1.0))
+        right_leg.rotation.x = lerp_angle(right_leg.rotation.x, 0.0, minf(10.0 * delta, 1.0))
+        left_arm.rotation.x = lerp_angle(left_arm.rotation.x, 0.0, minf(10.0 * delta, 1.0))
+        right_arm.rotation.x = lerp_angle(right_arm.rotation.x, 0.0, minf(10.0 * delta, 1.0))
+
+    var camera_target := player.global_position + CAMERA_OFFSET
+    camera.global_position = camera.global_position.lerp(camera_target, 1.0 - exp(-6.0 * delta))
+    camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+    if hud and hud.has_method("set_speed"):
+        hud.set_speed(horizontal_speed)

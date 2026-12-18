@@ -1,6 +1,8 @@
 package com.blackrp.winterlauncher
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
 import android.content.Context
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
@@ -8,6 +10,7 @@ import android.opengl.Matrix
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
+import android.widget.EditText
 import android.widget.FrameLayout
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -60,6 +63,7 @@ private class WorldRenderer : GLSurfaceView.Renderer {
     @Volatile var jumping = false
     @Volatile var running = false
     @Volatile var inCar = false
+    @Volatile var graphicsQuality = 1 // 0=low, 1=medium, 2=high
     private var carIndex = -1
     private val parkedCars = listOf(-3.2f to -18f, 3.2f to 30f, -23.5f to -53f)
     @Volatile var playerX = 0f
@@ -200,7 +204,7 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         // Sidewalk ribbons alongside the central avenue.
         box(-6.2f,0.03f,0f,2.0f,0.16f,200f,floatArrayOf(0.68f,0.70f,0.66f,1f))
         box(6.2f,0.03f,0f,2.0f,0.16f,200f,floatArrayOf(0.68f,0.70f,0.66f,1f))
-        // Repeating residential and commercial blocks with aligned facades.
+        // Repeating residential and commercial blocks with layered facade details.
         for (z in -84..84 step 24) {
             for (side in listOf(-1f,1f)) {
                 for (lane in 0..1) {
@@ -209,6 +213,13 @@ private class WorldRenderer : GLSurfaceView.Renderer {
                     val h=if(lane==0) 5.4f+(abs(z/24)%3)*0.8f else 7.0f+(abs(z/24)%2)*1.4f
                     val wall=when((abs(z/24)+lane)%4){0->floatArrayOf(0.88f,0.78f,0.64f,1f);1->floatArrayOf(0.70f,0.81f,0.84f,1f);2->floatArrayOf(0.82f,0.83f,0.76f,1f);else->floatArrayOf(0.77f,0.70f,0.65f,1f)}
                     box(bx,h/2f,bz,8.4f,h,10.5f,wall)
+                    // Contrasting facade bands and corner trims.
+                    for (floorBand in 1..(h/2.5f).toInt()) {
+                        val bandY = floorBand * 2.5f
+                        if (bandY < h - 0.25f) box(bx,bandY,bz-5.34f,8.35f,0.10f,0.12f,floatArrayOf(0.48f,0.49f,0.47f,1f))
+                    }
+                    box(bx-4.12f,h/2f,bz-5.34f,0.16f,h,0.16f,floatArrayOf(0.91f,0.86f,0.74f,1f))
+                    box(bx+4.12f,h/2f,bz-5.34f,0.16f,h,0.16f,floatArrayOf(0.91f,0.86f,0.74f,1f))
                     box(bx,h+0.18f,bz,8.8f,0.36f,10.9f,floatArrayOf(0.28f,0.34f,0.39f,1f))
                     box(bx,h+0.42f,bz,2.0f,0.18f,2.2f,floatArrayOf(0.73f,0.24f,0.18f,1f))
                     for (floor in 0..1) for (wx in -1..1) {
@@ -216,6 +227,7 @@ private class WorldRenderer : GLSurfaceView.Renderer {
                         box(bx+wx*2.55f,wy,bz-5.31f,1.18f,1.12f,0.10f,floatArrayOf(0.12f,0.39f,0.54f,1f))
                         box(bx+wx*2.55f,wy,bz-5.39f,1.27f,0.08f,0.12f,floatArrayOf(0.91f,0.87f,0.75f,1f))
                         box(bx+wx*2.55f,wy,bz+5.31f,1.18f,1.12f,0.10f,floatArrayOf(0.12f,0.39f,0.54f,1f))
+                        if (graphicsQuality >= 1) box(bx+wx*2.55f,wy-0.60f,bz-5.48f,1.34f,0.08f,0.30f,floatArrayOf(0.54f,0.57f,0.56f,1f))
                     }
                     box(bx,0.95f,bz-5.38f,1.25f,1.85f,0.16f,floatArrayOf(0.34f,0.23f,0.17f,1f))
                     box(bx,1.95f,bz-5.48f,1.45f,0.12f,0.18f,floatArrayOf(0.92f,0.76f,0.48f,1f))
@@ -321,11 +333,11 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
     override fun onDraw(c: android.graphics.Canvas) {
         super.onDraw(c)
         val w=width.toFloat(); val h=height.toFloat()
-        // Detailed top-down minimap with road grid, block footprints and player marker.
-        panel(c,20f,20f,204f,194f)
-        p.color=android.graphics.Color.rgb(28,55,59);c.drawRoundRect(31f,31f,193f,183f,15f,15f,p)
-        p.color=android.graphics.Color.rgb(67,112,83);c.drawRect(35f,35f,189f,179f,p)
-        // District street grid and blocks.
+        // Circular minimap with clipped street grid and player marker.
+        val mapPath=android.graphics.Path().apply { addCircle(112f,105f,82f,android.graphics.Path.Direction.CW) }
+        c.save(); c.clipPath(mapPath)
+        p.color=android.graphics.Color.rgb(28,55,59);c.drawRect(28f,21f,196f,189f,p)
+        p.color=android.graphics.Color.rgb(67,112,83);c.drawRect(32f,25f,192f,185f,p)
         p.color=android.graphics.Color.rgb(54,65,72)
         c.drawRect(106f,34f,118f,180f,p)
         c.drawRect(35f,99f,189f,111f,p)
@@ -344,7 +356,9 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
         p.color=cyan;c.drawCircle((112f+world.playerX*0.85f).coerceIn(39f,185f),(105f-world.playerZ*0.55f).coerceIn(39f,175f),5.5f,p)
         p.color=android.graphics.Color.WHITE;p.style=android.graphics.Paint.Style.STROKE;p.strokeWidth=1.5f
         c.drawCircle((112f+world.playerX*0.85f).coerceIn(39f,185f),(105f-world.playerZ*0.55f).coerceIn(39f,175f),9f,p);p.style=android.graphics.Paint.Style.FILL
-        text(c,"SUNSET BAY  •  MAP",32f,188f,10f,cyan)
+        c.restore()
+        p.color=cyan;p.style=android.graphics.Paint.Style.STROKE;p.strokeWidth=3f;c.drawCircle(112f,105f,82f,p);p.style=android.graphics.Paint.Style.FILL
+        text(c,"КАРТА",84f,198f,10f,cyan)
         panel(c,w-270f,22f,w-22f,92f)
         text(c,"$  12 500",w-245f,62f,24f,android.graphics.Color.rgb(132,244,190))
         text(c,"HP  100     LVL  01",w-245f,82f,11f)
@@ -393,6 +407,7 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
         when(e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val i=e.actionIndex; val x=e.getX(i); val y=e.getY(i)
+                if(x in 20f..204f && y in 20f..194f) { showMapMenu(); return true }
                 if(x<w*0.38f && y>h*0.48f) { activePointer=e.getPointerId(i); updateJoy(x,y); return true }
                 if(x>w-165f && y>h-190f) { world.jumping=true; postDelayed({world.jumping=false},180); return true }
                 if(x>w-165f && y>h-310f && y<h-190f) { world.toggleVehicle(); invalidate(); return true }
@@ -413,6 +428,84 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
         }
         return true
     }
+    private fun showMapMenu() {
+        AlertDialog.Builder(context)
+            .setTitle("SUNSET BAY • МЕНЮ КАРТЫ")
+            .setItems(arrayOf("Открыть большую карту", "Настройки графики", "Вопрос разработчику")) { _, which ->
+                when (which) {
+                    0 -> showLargeMap()
+                    1 -> showGraphicsSettings()
+                    2 -> showDeveloperQuestion()
+                }
+            }
+            .setNegativeButton("Закрыть", null)
+            .show()
+    }
+
+    private fun showLargeMap() {
+        val mapView = object : View(context) {
+            private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                super.onDraw(canvas)
+                val w=width.toFloat(); val h=height.toFloat()
+                paint.color=android.graphics.Color.rgb(35,76,57);canvas.drawRect(0f,0f,w,h,paint)
+                paint.color=android.graphics.Color.rgb(57,67,75)
+                canvas.drawRect(w*0.46f,0f,w*0.54f,h,paint)
+                canvas.drawRect(0f,h*0.47f,w,h*0.53f,paint)
+                for (x in listOf(0.20f,0.32f,0.68f,0.80f)) canvas.drawRect(w*x-8f,0f,w*x+8f,h,paint)
+                for (y in listOf(0.20f,0.34f,0.66f,0.80f)) canvas.drawRect(0f,h*y-7f,w,h*y+7f,paint)
+                paint.color=android.graphics.Color.rgb(205,190,157)
+                for (x in listOf(0.12f,0.25f,0.37f,0.62f,0.75f,0.88f))
+                    for (y in listOf(0.12f,0.27f,0.39f,0.61f,0.73f,0.88f))
+                        canvas.drawRoundRect(w*x-16f,h*y-11f,w*x+16f,h*y+11f,4f,4f,paint)
+                paint.color=cyan
+                canvas.drawCircle((w*(0.5f+world.playerX/150f)).coerceIn(10f,w-10f),(h*(0.5f-world.playerZ/200f)).coerceIn(10f,h-10f),9f,paint)
+                paint.color=android.graphics.Color.WHITE;paint.textSize=22f
+                canvas.drawText("SUNSET BAY",18f,30f,paint)
+            }
+        }
+        AlertDialog.Builder(context).setTitle("Карта Sunset Bay")
+            .setView(mapView, 640, 420, 0, 0).setPositiveButton("Готово", null).show()
+    }
+
+    private fun showGraphicsSettings() {
+        val options = arrayOf("Низкая — для слабых телефонов", "Средняя — баланс", "Высокая — больше деталей")
+        AlertDialog.Builder(context).setTitle("Настройки графики")
+            .setSingleChoiceItems(options, world.graphicsQuality) { dialog, which ->
+                world.graphicsQuality = which
+                invalidate()
+                dialog.dismiss()
+                android.widget.Toast.makeText(context, "Графика: ${options[which].substringBefore(" —")}", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Закрыть", null).show()
+    }
+
+    private fun showDeveloperQuestion() {
+        val input = EditText(context).apply {
+            hint = "Напиши вопрос или предложение..."
+            minLines = 3
+            maxLines = 5
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        }
+        AlertDialog.Builder(context).setTitle("Вопрос разработчику")
+            .setMessage("Напиши сообщение и выбери приложение, через которое его отправить.")
+            .setView(input)
+            .setPositiveButton("Поделиться") { _, _ ->
+                val message = input.text.toString().trim()
+                if (message.isNotEmpty()) {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "FROST DISTRICT — вопрос разработчику")
+                        putExtra(Intent.EXTRA_TEXT, message)
+                    }
+                    context.startActivity(Intent.createChooser(send, "Отправить вопрос"))
+                } else {
+                    android.widget.Toast.makeText(context, "Сначала напиши вопрос", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Отмена", null).show()
+    }
+
     private fun updateJoy(x: Float,y: Float) {
         val dx=x-112f; val dy=y-(height-116f); val len=sqrt(dx*dx+dy*dy).coerceAtLeast(1f)
         joyX=(dx/len).coerceIn(-1f,1f)*(len/76f).coerceAtMost(1f)

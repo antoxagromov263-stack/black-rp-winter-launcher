@@ -38,13 +38,8 @@ class LoadingActivity : Activity() {
         progress = findViewById(R.id.loadingProgress)
 
         findViewById<Button>(R.id.continueButton).setOnClickListener {
-            val launchIntent = packageManager.getLaunchIntentForPackage(gamePackage)
-            if (launchIntent != null) {
-                startActivity(launchIntent)
-                finish()
-            } else {
-                Toast.makeText(this, "BLACK RP не найден на устройстве.", Toast.LENGTH_LONG).show()
-            }
+            startActivity(android.content.Intent(this, GameActivity::class.java))
+            finish()
         }
 
         downloadAndInstallArchive()

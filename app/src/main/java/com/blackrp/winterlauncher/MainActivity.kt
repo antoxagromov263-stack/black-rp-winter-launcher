@@ -13,7 +13,7 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
         findViewById<TextView>(R.id.statusText).text = "FROST DISTRICT • ЛЕТНИЙ ПРОТОТИП"
         findViewById<Button>(R.id.playButton).setOnClickListener {
-            startActivity(Intent(this, GameActivity::class.java))
+            startActivity(Intent(this, LoadingActivity::class.java))
         }
         findViewById<Button>(R.id.aboutButton).setOnClickListener {
             android.widget.Toast.makeText(this, "FROST DISTRICT — собственный игровой мир. Версия 0.1", android.widget.Toast.LENGTH_SHORT).show()

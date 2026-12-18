@@ -1,6 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-<queries><package android:name="com.storm.russia"/></queries>
-<application android:theme="@style/AppTheme" android:label="BLACK RP Winter" android:allowBackup="false">
-<activity android:name=".MainActivity" android:exported="true">
-<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-</activity></application></manifest>
+    <queries><package android:name="com.storm.russia"/></queries>
+    <application android:theme="@style/AppTheme" android:label="BLACK RP • Frost District"
+        android:allowBackup="false">
+        <activity android:name=".LoadingActivity" android:screenOrientation="landscape" android:exported="false"/>
+        <activity android:name=".MainActivity" android:screenOrientation="landscape" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

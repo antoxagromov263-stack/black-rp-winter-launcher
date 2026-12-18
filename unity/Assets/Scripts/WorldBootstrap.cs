@@ -100,7 +100,12 @@ public class WorldBootstrap : MonoBehaviour
         crown.name="TreeCrown"; crown.transform.position=p+Vector3.up*3f;
         crown.transform.localScale=new Vector3(2.6f,3.0f,2.6f);
         crown.GetComponent<Renderer>().material=Mat(new Color(.10f,.24f,.28f));
-        Destroy(crown.GetComponent<Collider>());\n        var snow = GameObject.CreatePrimitive(PrimitiveType.Sphere);\n        snow.name = "Snow on tree"; snow.transform.position = p + Vector3.up * 4.0f;\n        snow.transform.localScale = new Vector3(1.45f, .8f, 1.45f);\n        snow.GetComponent<Renderer>().material = Mat(new Color(.92f,.96f,1f));\n        Destroy(snow.GetComponent<Collider>());
+        Destroy(crown.GetComponent<Collider>());
+        var snow = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        snow.name = "Snow on tree"; snow.transform.position = p + Vector3.up * 4.0f;
+        snow.transform.localScale = new Vector3(1.45f, .8f, 1.45f);
+        snow.GetComponent<Renderer>().material = Mat(new Color(.92f,.96f,1f));
+        Destroy(snow.GetComponent<Collider>());
     }
 
     void BuildTraffic()
@@ -138,7 +143,10 @@ public class WorldBootstrap : MonoBehaviour
         var rb=p.AddComponent<Rigidbody>();rb.constraints=RigidbodyConstraints.FreezeRotation;
         var controller = p.AddComponent<ThirdPersonController>();
         var cam=new GameObject("Main Camera").AddComponent<Camera>();
-        cam.tag="MainCamera";\n        var follow = cam.gameObject.AddComponent<ThirdPersonCamera>();\n        follow.target=p.transform;\n        controller.CameraTransform=cam.transform;
+        cam.tag="MainCamera";
+        var follow = cam.gameObject.AddComponent<ThirdPersonCamera>();
+        follow.target=p.transform;
+        controller.CameraTransform=cam.transform;
     }
 
     void SpawnGameSystems()

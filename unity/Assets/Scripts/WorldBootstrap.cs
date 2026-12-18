@@ -12,16 +12,16 @@ public class WorldBootstrap : MonoBehaviour
     {
         Application.targetFrameRate = 60;
         QualitySettings.vSyncCount = 0;
-        RenderSettings.ambientLight = new Color(.58f, .62f, .68f);
+        RenderSettings.ambientLight = new Color(.68f, .73f, .80f);
         RenderSettings.fog = true;
-        RenderSettings.fogColor = new Color(.60f, .72f, .79f);
+        RenderSettings.fogColor = new Color(.72f, .82f, .89f);
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogDensity = .0018f;
 
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
-        sun.intensity = 1.15f;
+        sun.intensity = 1.0f;
         sun.shadows = LightShadows.Soft;
 
         BuildGround();
@@ -48,12 +48,12 @@ public class WorldBootstrap : MonoBehaviour
         return g;
     }
 
-    void BuildGround() => Cube("Terrain", new Vector3(0,-.6f,0), new Vector3(230,.8f,270), new Color(.20f,.38f,.22f));
+    void BuildGround() => Cube("Terrain", new Vector3(0,-.6f,0), new Vector3(230,.8f,270), new Color(.78f,.84f,.88f));
 
     void BuildRoadGrid()
     {
-        var asphalt = new Color(.105f,.12f,.14f);
-        var concrete = new Color(.62f,.64f,.62f);
+        var asphalt = new Color(.16f,.19f,.23f);
+        var concrete = new Color(.72f,.78f,.82f);
         for (int x=-3; x<=3; x++)
         {
             float px=x*blockSpacing;
@@ -73,7 +73,7 @@ public class WorldBootstrap : MonoBehaviour
 
     void BuildDistrict()
     {
-        Color[] palette={new Color(.78f,.69f,.56f),new Color(.58f,.70f,.74f),new Color(.75f,.74f,.66f),new Color(.63f,.58f,.52f)};
+        Color[] palette={new Color(.48f,.59f,.68f),new Color(.66f,.73f,.78f),new Color(.53f,.62f,.70f),new Color(.72f,.75f,.78f)};
         for(int x=-3;x<=3;x++) for(int z=-4;z<=4;z++)
         foreach(int side in new[]{-1,1})
         {
@@ -81,7 +81,7 @@ public class WorldBootstrap : MonoBehaviour
             float h=5.5f+Mathf.Abs((x*3+z*5+side)%4)*1.5f;
             Color wall=palette[Mathf.Abs(x-z+side)%palette.Length];
             Cube("Building",new Vector3(px,h/2,pz),new Vector3(9,h,12),wall,true);
-            Cube("Roof",new Vector3(px,h+.18f,pz),new Vector3(9.4f,.36f,12.4f),new Color(.24f,.28f,.31f));
+            Cube("Roof",new Vector3(px,h+.18f,pz),new Vector3(9.4f,.36f,12.4f),new Color(.88f,.92f,.95f));
             for(int floor=0;floor<Mathf.FloorToInt(h/2.5f);floor++)
             for(int col=-1;col<=1;col++)
             {
@@ -99,8 +99,8 @@ public class WorldBootstrap : MonoBehaviour
         var crown=GameObject.CreatePrimitive(PrimitiveType.Sphere);
         crown.name="TreeCrown"; crown.transform.position=p+Vector3.up*3f;
         crown.transform.localScale=new Vector3(2.6f,3.0f,2.6f);
-        crown.GetComponent<Renderer>().material=Mat(new Color(.16f,.39f,.19f));
-        Destroy(crown.GetComponent<Collider>());
+        crown.GetComponent<Renderer>().material=Mat(new Color(.10f,.24f,.28f));
+        Destroy(crown.GetComponent<Collider>());\n        var snow = GameObject.CreatePrimitive(PrimitiveType.Sphere);\n        snow.name = "Snow on tree"; snow.transform.position = p + Vector3.up * 4.0f;\n        snow.transform.localScale = new Vector3(1.45f, .8f, 1.45f);\n        snow.GetComponent<Renderer>().material = Mat(new Color(.92f,.96f,1f));\n        Destroy(snow.GetComponent<Collider>());
     }
 
     void BuildTraffic()
@@ -136,9 +136,9 @@ public class WorldBootstrap : MonoBehaviour
         p.name="Player";p.transform.position=new Vector3(0,1,5);
         p.GetComponent<Renderer>().material=Mat(new Color(.12f,.35f,.72f));
         var rb=p.AddComponent<Rigidbody>();rb.constraints=RigidbodyConstraints.FreezeRotation;
-        p.AddComponent<ThirdPersonController>();
+        var controller = p.AddComponent<ThirdPersonController>();
         var cam=new GameObject("Main Camera").AddComponent<Camera>();
-        cam.tag="MainCamera";cam.gameObject.AddComponent<ThirdPersonCamera>().target=p.transform;
+        cam.tag="MainCamera";\n        var follow = cam.gameObject.AddComponent<ThirdPersonCamera>();\n        follow.target=p.transform;\n        controller.CameraTransform=cam.transform;
     }
 
     void SpawnGameSystems()

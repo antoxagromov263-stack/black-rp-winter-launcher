@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IBeginDragHandler, IDragHandler, IPointerUpHandler
 {
     public ThirdPersonController player;
     public float radius = 90f;
@@ -17,6 +17,7 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
     }
 
     public void OnPointerDown(PointerEventData eventData) => OnDrag(eventData);
+    public void OnBeginDrag(PointerEventData eventData) => OnDrag(eventData);
 
     public void OnDrag(PointerEventData eventData)
     {

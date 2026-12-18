@@ -15,15 +15,16 @@
             android:textColor="#F2F8FF" android:textSize="30sp" android:textStyle="bold"/>
         <TextView android:id="@+id/loadingStatus" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_marginTop="18dp"
-            android:text="ПРОВЕРКА РЕСУРСОВ" android:textColor="#8BD8FF"
+            android:text="ПОДКЛЮЧЕНИЕ К РЕСУРСАМ" android:textColor="#8BD8FF"
             android:textStyle="bold" android:textSize="13sp"/>
-        <ProgressBar android:layout_width="260dp" android:layout_height="5dp"
-            android:layout_marginTop="18dp" style="?android:attr/progressBarStyleHorizontal"
-            android:indeterminate="true" android:indeterminateTint="#75D9FF"
-            android:progressTint="#75D9FF"/>
+        <ProgressBar android:id="@+id/loadingProgress" android:layout_width="320dp"
+            android:layout_height="6dp" android:layout_marginTop="18dp"
+            style="?android:attr/progressBarStyleHorizontal" android:max="100"
+            android:progress="0" android:indeterminate="true"
+            android:indeterminateTint="#75D9FF" android:progressTint="#75D9FF"/>
         <TextView android:id="@+id/loadingDetails" android:layout_width="560dp"
             android:layout_height="wrap_content" android:layout_marginTop="16dp"
-            android:gravity="center" android:text="Проверяем подготовку..."
+            android:gravity="center" android:text="Скачиваем ресурсы…"
             android:textColor="#B9CDE0" android:textSize="13sp"/>
         <Button android:id="@+id/continueButton" android:layout_width="300dp"
             android:layout_height="58dp" android:layout_marginTop="24dp"
@@ -31,7 +32,7 @@
             android:textStyle="bold" android:textSize="16sp"
             android:backgroundTint="#75D9FF"/>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:text="ФАЙЛЫ ОБНОВЛЕНИЯ ПОДКЛЮЧИМ СЛЕДУЮЩИМ ЭТАПОМ"
+            android:layout_marginTop="16dp" android:text="РЕСУРСЫ СОХРАНЯЮТСЯ В ПАМЯТИ ЛАУНЧЕРА"
             android:textColor="#718BA8" android:textSize="10sp"/>
     </LinearLayout>
 </FrameLayout>

@@ -444,6 +444,7 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
 
     private fun showLargeMap() {
         val mapView = object : View(context) {
+            init { minimumWidth = 640; minimumHeight = 420 }
             private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
             override fun onDraw(canvas: android.graphics.Canvas) {
                 super.onDraw(canvas)
@@ -465,7 +466,7 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
             }
         }
         AlertDialog.Builder(context).setTitle("Карта Sunset Bay")
-            .setView(mapView, 640, 420, 0, 0).setPositiveButton("Готово", null).show()
+            .setView(mapView).setPositiveButton("Готово", null).show()
     }
 
     private fun showGraphicsSettings() {

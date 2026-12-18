@@ -20,7 +20,7 @@ import java.util.zip.ZipInputStream
 class LoadingActivity : Activity() {
     private val gamePackage = "com.storm.russia"
     private val archiveUrl = "https://raw.githubusercontent.com/antoxagromov263-stack/black-rp-winter-launcher/main/client-jsons.zip"
-    // GitHub Git-blob SHA-1: SHA1("blob " + byteCount + NUL + fileBytes)
+    // GitHub Git-blob SHA-256: SHA256("blob " + byteCount + NUL + fileBytes)
     private val expectedGitBlobSha = "c79b79edba5610a39b023b309119a691b4502d3e14e9a0fce52fac14e6baf998"
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -89,7 +89,7 @@ class LoadingActivity : Activity() {
                 }
 
                 updateUi("ПРОВЕРКА АРХИВА", "Проверяем целостность файла…", 100, true)
-                if (gitBlobSha1(tempZip) != expectedGitBlobSha) {
+                if (gitBlobSha256(tempZip) != expectedGitBlobSha) {
                     throw IllegalStateException("Контрольная сумма архива не совпала")
                 }
 
@@ -173,8 +173,8 @@ class LoadingActivity : Activity() {
         if (entries == 0) throw IllegalStateException("Архив пуст")
     }
 
-    private fun gitBlobSha1(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-1")
+    private fun gitBlobSha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
         val prefix = "blob ${file.length()}\u0000".toByteArray(Charsets.UTF_8)
         digest.update(prefix)
         FileInputStream(file).use { input ->

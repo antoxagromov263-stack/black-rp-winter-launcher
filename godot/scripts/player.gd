@@ -55,7 +55,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 	jump_requested = false
 	var keyboard := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	var direction_input := move_input if move_input.length() > 0.05 else keyboard
+	var keyboard_direction := Vector2(keyboard.x, -keyboard.y)
+	var direction_input := move_input if move_input.length() > 0.05 else keyboard_direction
 	var basis := camera_pivot.global_transform.basis
 	var direction := (basis.x * direction_input.x + -basis.z * direction_input.y)
 	direction.y = 0

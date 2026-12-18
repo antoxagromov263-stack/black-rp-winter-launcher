@@ -192,6 +192,10 @@ private class WorldRenderer : GLSurfaceView.Renderer {
                 }
             }
         }
+        // Parked traffic gives the expanded district scale and life.
+        drawCar(-3.2f,0f,-18f)
+        drawCar(3.2f,0f,30f)
+        drawCar(-23.5f,0f,-53f)
         if (inCar) drawCar(playerX,0f,playerZ) else drawPerson(playerX,jumpHeight,playerZ,gaitPhase,moving)
         GLES20.glDisableVertexAttribArray(positionHandle)
     }
@@ -265,16 +269,18 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
         panel(c,20f,20f,204f,194f)
         p.color=android.graphics.Color.rgb(28,55,59);c.drawRoundRect(31f,31f,193f,183f,15f,15f,p)
         p.color=android.graphics.Color.rgb(67,112,83);c.drawRect(35f,35f,189f,179f,p)
-        // Main avenue and crossing streets.
-        p.color=android.graphics.Color.rgb(54,65,72);c.drawRect(94f,34f,130f,180f,p)
-        c.drawRect(35f,94f,189f,116f,p)
-        p.color=android.graphics.Color.rgb(225,204,137);p.strokeWidth=2f
+        // District street grid and blocks.
+        p.color=android.graphics.Color.rgb(54,65,72)
+        c.drawRect(106f,34f,118f,180f,p)
+        c.drawRect(35f,99f,189f,111f,p)
+        c.drawRect(48f,34f,57f,180f,p);c.drawRect(167f,34f,176f,180f,p)
+        c.drawRect(35f,65f,189f,73f,p);c.drawRect(35f,137f,189f,145f,p)
+        p.color=android.graphics.Color.rgb(225,204,137);p.strokeWidth=1.5f
         c.drawLine(112f,36f,112f,178f,p);c.drawLine(36f,105f,188f,105f,p)
-        // Building footprints are drawn at the same regular positions as the 3D city.
-        val blocks=floatArrayOf(48f,49f,70f,69f,145f,49f,167f,69f,48f,129f,70f,150f,145f,129f,167f,150f)
         p.color=android.graphics.Color.rgb(211,190,157)
-        var bi=0
-        while(bi<blocks.size) { c.drawRoundRect(blocks[bi],blocks[bi+1],blocks[bi]+15f,blocks[bi+1]+13f,3f,3f,p); bi+=2 }
+        for (bx in listOf(62f,80f,132f,150f)) for (by in listOf(43f,78f,118f,151f)) {
+            c.drawRoundRect(bx,by,bx+13f,by+10f,2f,2f,p)
+        }
         p.color=android.graphics.Color.rgb(111,184,207)
         c.drawCircle(56f,55f,3f,p);c.drawCircle(178f,55f,3f,p);c.drawCircle(56f,163f,3f,p);c.drawCircle(178f,163f,3f,p)
         // Player position is clamped to the visible district map.

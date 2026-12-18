@@ -17,6 +17,7 @@ import javax.microedition.khronos.opengles.GL10
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.abs
 
 class GameActivity : Activity() {
     private lateinit var gameSurface: GLSurfaceView

@@ -170,7 +170,7 @@ func thirty_two() -> int:
 func _make_street_furniture() -> void:
     for z in range(-84, 85, 24):
         for side in [-1.0, 1.0]:
-            var lamp_x := side * 11.1
+            var lamp_x: float = side * 11.1
             _cylinder(self, Vector3(lamp_x, 2.1, float(z) + 7.0), 0.075, 4.2, Color(0.16, 0.19, 0.22))
             _box(self, Vector3(lamp_x - side * 0.45, 4.15, float(z) + 7.0), Vector3(0.95, 0.12, 0.18), Color(0.18, 0.21, 0.23))
             var lamp := _box(self, Vector3(lamp_x - side * 0.85, 4.08, float(z) + 7.0), Vector3(0.42, 0.16, 0.48), Color(1.0, 0.83, 0.52), false, 0.35)

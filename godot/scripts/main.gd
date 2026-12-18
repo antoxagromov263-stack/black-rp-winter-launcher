@@ -103,7 +103,7 @@ func _cylinder(parent: Node3D, pos: Vector3, radius: float, height: float, color
 
 func _make_city() -> void:
     # Preserve the Sunset Bay street grid and building placement.
-    _box(self, Vector3(0, -0.42, 0), Vector3(150, 0.5, 200), Color(0.20, 0.39, 0.24))
+    _box(self, Vector3(0, -0.42, 0), Vector3(150, 0.5, 200), Color(0.20, 0.39, 0.24), true)
     _box(self, Vector3(0, -0.08, 0), Vector3(18, 0.16, 200), Color(0.105, 0.12, 0.14))
     _box(self, Vector3(-9.25, 0.0, 0), Vector3(0.5, 0.22, 200), Color(0.58, 0.59, 0.56))
     _box(self, Vector3(9.25, 0.0, 0), Vector3(0.5, 0.22, 200), Color(0.58, 0.59, 0.56))
@@ -236,7 +236,7 @@ func _make_car(pos: Vector3, paint: Color, yaw: float) -> void:
         for wz in [-1.18, 1.18]:
             var wheel := _cylinder(car, Vector3(wx, 0.42, wz), 0.38, 0.20, Color(0.035, 0.04, 0.05))
             wheel.rotation.z = PI / 2.0
-            var hub := _cylinder(car, Vector3(wx * 1.015, 0.42, wz), 0.17, 0.215, Color(0.52, 0.57, 0.61),)
+            var hub := _cylinder(car, Vector3(wx * 1.015, 0.42, wz), 0.17, 0.215, Color(0.52, 0.57, 0.61))
             hub.rotation.z = PI / 2.0
 
 func _add_visual_box(parent: Node3D, position: Vector3, size: Vector3, color: Color) -> MeshInstance3D:

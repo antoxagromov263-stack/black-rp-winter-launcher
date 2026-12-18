@@ -39,7 +39,7 @@ jobs:
           yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
           sdkmanager --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Install Godot 4.3 and Android export templates
+      - name: Install Godot 4.3 and complete Android export templates
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
           unzip -q godot.zip -d godot-bin
@@ -47,12 +47,15 @@ jobs:
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O export_templates.tpz
           mkdir -p /tmp/godot-templates "$HOME/.local/share/godot/export_templates/4.3.stable"
           unzip -q export_templates.tpz -d /tmp/godot-templates
-          find /tmp/godot-templates -name android_debug.apk -exec cp {} "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk" \;
-          find /tmp/godot-templates -name android_release.apk -exec cp {} "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk" \;
-          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
-          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          find /tmp/godot-templates -type f -exec cp {} "$TEMPLATE_DIR/" \;
+          echo "Installed Android template files:"
+          ls -lah "$TEMPLATE_DIR"
+          test -s "$TEMPLATE_DIR/android_debug.apk"
+          test -s "$TEMPLATE_DIR/android_release.apk"
+          test -s "$TEMPLATE_DIR/android_source.zip"
 
-      - name: Configure Godot Android SDK paths
+      - name: Configure and verify Android toolchain
         run: |
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
@@ -62,6 +65,10 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/android_sdk_path = "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           EOF
+          test -x "$JAVA_HOME/bin/java"
+          test -x "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/platform-tools/adb"
+          "$JAVA_HOME/bin/java" -version
+          sdkmanager --list_installed | grep -E 'platforms;android-34|build-tools;34.0.0|platform-tools'
 
       - name: Parse-check gameplay scripts
         run: |
@@ -76,6 +83,8 @@ jobs:
           mkdir -p godot/build
           godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --verbose --path godot --export-debug "Android" godot/build/FROST-DISTRICT.apk
           test -s godot/build/FROST-DISTRICT.apk
+          file godot/build/FROST-DISTRICT.apk
+          unzip -t godot/build/FROST-DISTRICT.apk
 
       - name: Upload Godot APK
         uses: actions/upload-artifact@v4

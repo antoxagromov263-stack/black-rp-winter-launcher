@@ -127,8 +127,11 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         lastTime = now
         val moving = sqrt(moveX*moveX + moveY*moveY).coerceIn(0f,1f)
         val speed = if (inCar) 8f else if (running) 6.2f else 3.5f
-        playerX = (playerX + moveX * speed * dt).coerceIn(-56f, 56f)
-        playerZ = (playerZ - moveY * speed * dt).coerceIn(-82f, 82f)
+        // Move on each axis separately so the character can slide along building walls.
+        val nextX = (playerX + moveX * speed * dt).coerceIn(-56f, 56f)
+        val nextZ = (playerZ - moveY * speed * dt).coerceIn(-82f, 82f)
+        if (!isInsideBuilding(nextX, playerZ)) playerX = nextX
+        if (!isInsideBuilding(playerX, nextZ)) playerZ = nextZ
         if (moving > 0.04f) gaitPhase += dt * (if (running) 13f else 8f) * moving
         if (jumping && jumpHeight <= 0.01f) jumpVelocity = 5.2f
         jumpHeight = (jumpHeight + jumpVelocity * dt).coerceAtLeast(0f)
@@ -198,6 +201,21 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         drawCar(-23.5f,0f,-53f)
         if (inCar) drawCar(playerX,0f,playerZ) else drawPerson(playerX,jumpHeight,playerZ,gaitPhase,moving)
         GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+
+    private fun isInsideBuilding(x: Float, z: Float): Boolean {
+        // Match the footprint positions used by the existing Sunset Bay city blocks.
+        for (blockZ in -84..84 step 24) {
+            for (side in listOf(-1f, 1f)) {
+                for (lane in 0..1) {
+                    val buildingX = side * (13.5f + lane * 14.5f)
+                    if (abs(x - buildingX) < 4.85f && abs(z - blockZ.toFloat()) < 5.85f) {
+                        return true
+                    }
+                }
+            }
+        }
+        return false
     }
 
     private fun tree(x: Float,z: Float) {

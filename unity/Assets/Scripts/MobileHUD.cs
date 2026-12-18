@@ -5,35 +5,106 @@ using UnityEngine.UI;
 public class MobileHUD : MonoBehaviour
 {
     ThirdPersonController player;
+    ThirdPersonCamera gameCamera;
+
     void Start()
     {
-        player=FindObjectOfType<ThirdPersonController>();
-        var canvas=new GameObject("HUD Canvas").AddComponent<Canvas>();
-        canvas.renderMode=RenderMode.ScreenSpaceOverlay;
-        canvas.gameObject.AddComponent<CanvasScaler>().uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        canvas.gameObject.GetComponent<CanvasScaler>().referenceResolution=new Vector2(1920,1080);
+        player = FindObjectOfType<ThirdPersonController>();
+        gameCamera = FindObjectOfType<ThirdPersonCamera>();
+
+        var canvas = new GameObject("HUD Canvas").AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        var scaler = canvas.gameObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
         canvas.gameObject.AddComponent<GraphicRaycaster>();
-        if(!FindObjectOfType<EventSystem>()) new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
-        MakeButton(canvas.transform,"JUMP",new Vector2(-150,150),new Vector2(130,130),()=>player.Jump());
-        MakeButton(canvas.transform,"RUN",new Vector2(-310,145),new Vector2(120,100),()=>player.RunHeld=!player.RunHeld);
-        var title=MakeText(canvas.transform,"FROST DISTRICT  •  SUNSET BAY",new Vector2(30,-30),24);
-        title.alignment=TextAnchor.UpperLeft;
+
+        if (!FindObjectOfType<EventSystem>())
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+
+        // Right-side transparent area for camera swipes. Buttons are created after it,
+        // so they remain on top and receive their own touches.
+        var look = new GameObject("Touch Camera Area", typeof(RectTransform), typeof(Image), typeof(TouchCameraArea));
+        look.transform.SetParent(canvas.transform, false);
+        var lookRect = look.GetComponent<RectTransform>();
+        lookRect.anchorMin = new Vector2(.42f, .12f);
+        lookRect.anchorMax = new Vector2(1f, 1f);
+        lookRect.offsetMin = lookRect.offsetMax = Vector2.zero;
+        look.GetComponent<Image>().color = new Color(1, 1, 1, .001f);
+        look.GetComponent<TouchCameraArea>().targetCamera = gameCamera;
+
+        CreateJoystick(canvas.transform);
+        MakeButton(canvas.transform, "JUMP", new Vector2(-145, 145), new Vector2(128, 128), () => { if (player) player.Jump(); });
+        MakeButton(canvas.transform, "RUN", new Vector2(-300, 140), new Vector2(112, 96), ToggleRun);
+
+        var title = MakeText(canvas.transform, "FROST DISTRICT  •  SUNSET BAY", new Vector2(28, -24), 22);
+        title.alignment = TextAnchor.UpperLeft;
     }
-    Button MakeButton(Transform parent,string label,Vector2 offset,Vector2 size,UnityEngine.Events.UnityAction action)
+
+    void ToggleRun()
     {
-        var go=new GameObject(label,typeof(RectTransform),typeof(Image),typeof(Button));go.transform.SetParent(parent,false);
-        var rt=go.GetComponent<RectTransform>();rt.anchorMin=rt.anchorMax=new Vector2(1,0);rt.pivot=new Vector2(1,0);rt.anchoredPosition=offset;rt.sizeDelta=size;
-        go.GetComponent<Image>().color=new Color(.08f,.48f,.65f,.85f);
+        if (player) player.RunHeld = !player.RunHeld;
+    }
+
+    void CreateJoystick(Transform parent)
+    {
+        var root = new GameObject("Movement Joystick", typeof(RectTransform), typeof(Image), typeof(VirtualJoystick));
+        root.transform.SetParent(parent, false);
+        var rect = root.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(0, 0);
+        rect.pivot = new Vector2(0, 0);
+        rect.anchoredPosition = new Vector2(65, 65);
+        rect.sizeDelta = new Vector2(220, 220);
+        var image = root.GetComponent<Image>();
+        image.color = new Color(.05f, .18f, .24f, .48f);
+
+        var knob = new GameObject("Knob", typeof(RectTransform), typeof(Image));
+        knob.transform.SetParent(root.transform, false);
+        var knobRect = knob.GetComponent<RectTransform>();
+        knobRect.anchorMin = knobRect.anchorMax = new Vector2(.5f, .5f);
+        knobRect.pivot = new Vector2(.5f, .5f);
+        knobRect.sizeDelta = new Vector2(86, 86);
+        knob.GetComponent<Image>().color = new Color(.2f, .72f, .86f, .9f);
+
+        var joystick = root.GetComponent<VirtualJoystick>();
+        joystick.player = player;
+        joystick.radius = 90f;
+    }
+
+    Button MakeButton(Transform parent, string label, Vector2 offset, Vector2 size, UnityEngine.Events.UnityAction action)
+    {
+        var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(parent, false);
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = new Vector2(1, 0);
+        rt.pivot = new Vector2(1, 0);
+        rt.anchoredPosition = offset;
+        rt.sizeDelta = size;
+        go.GetComponent<Image>().color = new Color(.08f, .48f, .65f, .88f);
         go.GetComponent<Button>().onClick.AddListener(action);
-        var t=MakeText(go.transform,label,Vector2.zero,24);t.alignment=TextAnchor.MiddleCenter;
-        var tr=t.rectTransform;tr.anchorMin=Vector2.zero;tr.anchorMax=Vector2.one;tr.offsetMin=tr.offsetMax=Vector2.zero;
+
+        var text = MakeText(go.transform, label, Vector2.zero, 23);
+        text.alignment = TextAnchor.MiddleCenter;
+        var textRect = text.rectTransform;
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = textRect.offsetMax = Vector2.zero;
         return go.GetComponent<Button>();
     }
-    Text MakeText(Transform parent,string value,Vector2 pos,int size)
+
+    Text MakeText(Transform parent, string value, Vector2 pos, int size)
     {
-        var go=new GameObject("Label",typeof(RectTransform),typeof(Text));go.transform.SetParent(parent,false);
-        var t=go.GetComponent<Text>();t.text=value;t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.fontSize=size;t.color=Color.white;
-        t.rectTransform.anchorMin=t.rectTransform.anchorMax=new Vector2(0,1);t.rectTransform.pivot=new Vector2(0,1);t.rectTransform.anchoredPosition=pos;t.rectTransform.sizeDelta=new Vector2(700,50);
-        return t;
+        var go = new GameObject("Label", typeof(RectTransform), typeof(Text));
+        go.transform.SetParent(parent, false);
+        var text = go.GetComponent<Text>();
+        text.text = value;
+        text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        text.fontSize = size;
+        text.color = Color.white;
+        text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0, 1);
+        text.rectTransform.pivot = new Vector2(0, 1);
+        text.rectTransform.anchoredPosition = pos;
+        text.rectTransform.sizeDelta = new Vector2(700, 50);
+        return text;
     }
 }

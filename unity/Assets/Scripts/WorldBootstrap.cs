@@ -130,7 +130,7 @@ public class WorldBootstrap : MonoBehaviour
                 var wheel=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 wheel.transform.SetParent(car.transform,false); wheel.transform.localPosition=new Vector3(sx, .38f, sz);
                 wheel.transform.localScale=new Vector3(.38f,.15f,.38f); wheel.transform.localRotation=Quaternion.Euler(0,0,90);
-                wheel.GetComponent<Renderer>().material=Mat(Color.black);
+                wheel.GetComponent<Renderer>().sharedMaterial=Mat(Color.black);
             }
         }
     }

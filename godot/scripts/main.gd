@@ -3,12 +3,16 @@ extends Node3D
 const PLAYER_START := Vector3(0.0, 1.0, 8.0)
 var player: CharacterBody3D
 var camera: Camera3D
+var move_input := Vector2.ZERO
+var running := false
+var jump_requested := false
 
 func _ready() -> void:
     _make_environment()
     _make_city()
     _make_player()
     _make_camera()
+    _make_mobile_hud()
 
 func _make_environment() -> void:
     var world := WorldEnvironment.new()
@@ -121,13 +125,25 @@ func _make_camera() -> void:
     add_child(camera)
     camera.look_at(PLAYER_START + Vector3(0, 0.8, -2.0), Vector3.UP)
 
+func _make_mobile_hud() -> void:
+    var hud_script = load("res://scripts/mobile_hud.gd")
+    var hud = hud_script.new()
+    hud.move_changed.connect(func(value: Vector2): move_input = value)
+    hud.jump_changed.connect(func(pressed: bool): jump_requested = pressed)
+    hud.run_changed.connect(func(pressed: bool): running = pressed)
+    add_child(hud)
+
 func _physics_process(_delta: float) -> void:
     if player == null:
         return
-    var input_dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+    var keyboard := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+    var input_dir := move_input if move_input.length() > 0.05 else keyboard
     var direction := Vector3(input_dir.x, 0.0, input_dir.y)
-    player.velocity.x = direction.x * 5.0
-    player.velocity.z = direction.z * 5.0
+    var speed := 8.0 if running else 5.0
+    player.velocity.x = direction.x * speed
+    player.velocity.z = direction.z * speed
+    if jump_requested and player.is_on_floor():
+        player.velocity.y = 7.0
     if not player.is_on_floor():
         player.velocity.y -= 20.0 * _delta
     player.move_and_slide()

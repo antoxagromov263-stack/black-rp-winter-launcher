@@ -95,7 +95,12 @@ public class WorldBootstrap : MonoBehaviour
 
     void BuildTree(Vector3 p)
     {
-        Cube("TreeTrunk",p+Vector3.up,p+Vector3.one); // overwritten below
+        Cube("TreeTrunk",p+Vector3.up,new Vector3(.45f,2f,.45f),new Color(.30f,.19f,.11f));
+        var crown=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        crown.name="TreeCrown"; crown.transform.position=p+Vector3.up*3f;
+        crown.transform.localScale=new Vector3(2.6f,3.0f,2.6f);
+        crown.GetComponent<Renderer>().material=Mat(new Color(.16f,.39f,.19f));
+        Destroy(crown.GetComponent<Collider>());
     }
 
     void BuildTraffic()

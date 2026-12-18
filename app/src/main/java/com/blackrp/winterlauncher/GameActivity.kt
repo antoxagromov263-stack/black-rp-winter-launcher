@@ -79,6 +79,15 @@ private class WorldRenderer : GLSurfaceView.Renderer {
     private lateinit var cube: FloatBuffer
     private var lastTime = System.nanoTime()
 
+    fun canUseVehicle(): Boolean {
+        if (inCar) return true
+        return parkedCars.any { car ->
+            val dx = playerX - car.first
+            val dz = playerZ - car.second
+            dx * dx + dz * dz <= 49f
+        }
+    }
+
     fun toggleVehicle() {
         if (inCar) {
             inCar = false
@@ -347,9 +356,31 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
         p.color=android.graphics.Color.argb(110,255,255,255);p.style=android.graphics.Paint.Style.STROKE;p.strokeWidth=2f;c.drawCircle(jx,jy,76f,p);p.style=android.graphics.Paint.Style.FILL
         button(c,w-104f,h-112f,54f,"↑",cyan)
         button(c,w-232f,h-112f,48f,if(world.running) "RUN" else "WALK",android.graphics.Color.rgb(255,177,82))
-        button(c,w-112f,h-250f,43f,if(world.inCar) "EXIT" else "CAR",android.graphics.Color.rgb(70,170,220))
+        if (world.canUseVehicle()) {
+            vehicleButton(c,w-112f,h-250f,android.graphics.Color.rgb(42,158,210))
+            text(c,if(world.inCar) "ВЫЙТИ" else "СЕСТЬ",w-151f,h-190f,10f)
+        }
         text(c,"ПРЫЖОК",w-145f,h-35f,11f)
         text(c,if(world.running) "БЕГ ВКЛ" else "БЕГ",w-262f,h-48f,11f)
+    }
+    private fun vehicleButton(c: android.graphics.Canvas,x: Float,y: Float,color: Int) {
+        p.color=android.graphics.Color.argb(190,5,16,29)
+        c.drawCircle(x,y,51f,p)
+        p.color=color
+        c.drawCircle(x,y,44f,p)
+        // Car pictogram with body, cabin, windows and wheels.
+        p.color=android.graphics.Color.WHITE
+        c.drawRoundRect(x-25f,y-9f,x+25f,y+14f,7f,7f,p)
+        c.drawRoundRect(x-15f,y-23f,x+15f,y-5f,6f,6f,p)
+        p.color=android.graphics.Color.rgb(45,105,130)
+        c.drawRoundRect(x-11f,y-19f,x-1f,y-8f,2f,2f,p)
+        c.drawRoundRect(x+2f,y-19f,x+11f,y-8f,2f,2f,p)
+        p.color=android.graphics.Color.rgb(18,28,38)
+        c.drawCircle(x-15f,y+13f,6f,p)
+        c.drawCircle(x+15f,y+13f,6f,p)
+        p.color=android.graphics.Color.WHITE
+        c.drawCircle(x-15f,y+13f,2.5f,p)
+        c.drawCircle(x+15f,y+13f,2.5f,p)
     }
     private fun button(c: android.graphics.Canvas,x: Float,y: Float,r: Float,label: String,color: Int) {
         p.color=android.graphics.Color.argb(175,10,25,42);c.drawCircle(x,y,r+5,p)

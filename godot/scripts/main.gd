@@ -162,7 +162,7 @@ func _make_player() -> void:
     left_leg = Node3D.new()
     left_leg.position = Vector3(-0.17, 0.76, 0)
     visual_root.add_child(left_leg)
-    _add_visual_box(left_leg, Vector3(0, -0.27, 0), Vector3(0.23, 0.62, 0.25), Color(0.12, 0.15, 0.22))
+    _add_visual_box(left_leg, Vector3(0, -0.38, 0), Vector3(0.23, 0.76, 0.25), Color(0.12, 0.15, 0.22))
     right_leg = Node3D.new()
     right_leg.position = Vector3(0.17, 0.76, 0)
     visual_root.add_child(right_leg)
@@ -214,7 +214,7 @@ func _physics_process(delta: float) -> void:
     if wish_direction.length() > 1.0:
         wish_direction = wish_direction.normalized()
 
-    var target_speed := RUN_SPEED if running else WALK_SPEED
+    var keyboard_run := Input.is_key_pressed(KEY_SHIFT)\n    var target_speed := RUN_SPEED if (running or keyboard_run) else WALK_SPEED
     var acceleration := GROUND_ACCELERATION if player.is_on_floor() else AIR_ACCELERATION
     var horizontal_velocity := Vector3(player.velocity.x, 0.0, player.velocity.z)
     var target_velocity := wish_direction * target_speed
@@ -225,7 +225,7 @@ func _physics_process(delta: float) -> void:
     player.velocity.x = horizontal_velocity.x
     player.velocity.z = horizontal_velocity.z
 
-    if jump_just_pressed and player.is_on_floor():
+    jump_just_pressed = jump_just_pressed or Input.is_action_just_pressed("ui_accept")\n    if jump_just_pressed and player.is_on_floor():
         player.velocity.y = JUMP_VELOCITY
     jump_just_pressed = false
     if not player.is_on_floor():

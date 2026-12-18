@@ -61,6 +61,11 @@ jobs:
           export/android/android_sdk_path = "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           EOF
 
+      - name: Parse-check gameplay scripts
+        run: |
+          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path godot --script res://scripts/main.gd --check-only
+          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path godot --script res://scripts/mobile_hud.gd --check-only
+
       - name: Import and validate Godot project
         run: godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path godot --quit
 

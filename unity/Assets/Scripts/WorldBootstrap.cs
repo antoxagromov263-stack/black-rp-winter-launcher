@@ -117,12 +117,16 @@ public class WorldBootstrap : MonoBehaviour
 
     void BuildTraffic()
     {
-        Vector3[] spots={new Vector3(-3,0,-18),new Vector3(3,0,31),new Vector3(-50,0,-53)};
+        Vector3[] spots={new Vector3(4,0,9),new Vector3(3,0,31),new Vector3(-50,0,-53)};
         Color[] colors={new Color(.65f,.12f,.10f),new Color(.12f,.25f,.55f),Color.gray};
         for(int i=0;i<spots.Length;i++)
         {
-            var car=new GameObject("Parked vehicle");
+            var car=new GameObject("Driveable vehicle");
             car.transform.position=spots[i];
+            car.transform.rotation=Quaternion.Euler(0, i == 0 ? 180f : 0f, 0);
+            car.AddComponent<BoxCollider>().size=new Vector3(2.1f,1.3f,4f);
+            car.AddComponent<Rigidbody>();
+            car.AddComponent<VehicleController>();
             CubeChild(car.transform,"Body",new Vector3(0,.65f,0),new Vector3(2.1f,.7f,4f),colors[i]);
             CubeChild(car.transform,"Cabin",new Vector3(0,1.2f,.25f),new Vector3(1.55f,.65f,2f),new Color(.08f,.18f,.24f));
             foreach(float sx in new[]{-1f,1f}) foreach(float sz in new[]{-1.25f,1.25f})
@@ -131,6 +135,7 @@ public class WorldBootstrap : MonoBehaviour
                 wheel.transform.SetParent(car.transform,false); wheel.transform.localPosition=new Vector3(sx, .38f, sz);
                 wheel.transform.localScale=new Vector3(.38f,.15f,.38f); wheel.transform.localRotation=Quaternion.Euler(0,0,90);
                 wheel.GetComponent<Renderer>().sharedMaterial=Mat(Color.black);
+                Destroy(wheel.GetComponent<Collider>());
             }
         }
     }

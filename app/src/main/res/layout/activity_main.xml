@@ -1,0 +1,16 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#061426">
+<com.blackrp.winterlauncher.WinterBackdrop android:layout_width="match_parent" android:layout_height="match_parent"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:padding="26dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="❄ WINTER EDITION ❄" android:textColor="#A8E7FF" android:textStyle="bold" android:letterSpacing="0.15"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="BLACK RP" android:textColor="#EAF9FF" android:textSize="42sp" android:textStyle="bold" android:shadowColor="#4ABEFF" android:shadowRadius="18"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="ТВОЯ ИСТОРИЯ. ТВОЙ ГОРОД." android:textColor="#A6CDE5" android:textSize="11sp"/>
+<Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp" android:background="#CC0B2038">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ЗИМНИЙ СЕЗОН" android:textColor="#8EDFFF" android:textStyle="bold"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Готов к возвращению в город?" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold"/>
+<TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Проверяем BLACK RP…" android:textColor="#B6D1E4"/>
+<Button android:id="@+id/playButton" android:layout_width="match_parent" android:layout_height="58dp" android:layout_marginTop="16dp" android:text="ИГРАТЬ" android:textSize="18sp" android:textStyle="bold" android:textColor="#FFFFFF" android:backgroundTint="#197FC0"/>
+<Button android:id="@+id/aboutButton" android:layout_width="match_parent" android:layout_height="48dp" android:text="О ПРОЕКТЕ" android:textColor="#D8F3FF" android:backgroundTint="#243F5C"/>
+</LinearLayout>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="НЕОФИЦИАЛЬНЫЙ ФАНАТСКИЙ ЛАУНЧЕР" android:textColor="#7896AE" android:textSize="10sp"/>
+</LinearLayout></FrameLayout>

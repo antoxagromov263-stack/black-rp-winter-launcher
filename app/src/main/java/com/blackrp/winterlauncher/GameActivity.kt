@@ -60,6 +60,8 @@ private class WorldRenderer : GLSurfaceView.Renderer {
     @Volatile var jumping = false
     @Volatile var running = false
     @Volatile var inCar = false
+    private var carIndex = -1
+    private val parkedCars = listOf(-3.2f to -18f, 3.2f to 30f, -23.5f to -53f)
     @Volatile var playerX = 0f
     @Volatile var playerZ = 0f
     private var jumpHeight = 0f
@@ -76,6 +78,30 @@ private class WorldRenderer : GLSurfaceView.Renderer {
     private val mvp = FloatArray(16)
     private lateinit var cube: FloatBuffer
     private var lastTime = System.nanoTime()
+
+    fun toggleVehicle() {
+        if (inCar) {
+            inCar = false
+            carIndex = -1
+            return
+        }
+        val nearest = parkedCars.indices.minByOrNull { index ->
+            val car = parkedCars[index]
+            val dx = playerX - car.first
+            val dz = playerZ - car.second
+            dx * dx + dz * dz
+        } ?: return
+        val car = parkedCars[nearest]
+        val dx = playerX - car.first
+        val dz = playerZ - car.second
+        if (dx * dx + dz * dz <= 49f) {
+            carIndex = nearest
+            playerX = car.first
+            playerZ = car.second
+            inCar = true
+            running = false
+        }
+    }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0.48f, 0.78f, 0.96f, 1f)
@@ -196,9 +222,12 @@ private class WorldRenderer : GLSurfaceView.Renderer {
             }
         }
         // Parked traffic gives the expanded district scale and life.
-        drawCar(-3.2f,0f,-18f)
-        drawCar(3.2f,0f,30f)
-        drawCar(-23.5f,0f,-53f)
+        for (index in parkedCars.indices) {
+            if (!inCar || index != carIndex) {
+                val car = parkedCars[index]
+                drawCar(car.first,0f,car.second)
+            }
+        }
         if (inCar) drawCar(playerX,0f,playerZ) else drawPerson(playerX,jumpHeight,playerZ,gaitPhase,moving)
         GLES20.glDisableVertexAttribArray(positionHandle)
     }
@@ -318,6 +347,7 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
         p.color=android.graphics.Color.argb(110,255,255,255);p.style=android.graphics.Paint.Style.STROKE;p.strokeWidth=2f;c.drawCircle(jx,jy,76f,p);p.style=android.graphics.Paint.Style.FILL
         button(c,w-104f,h-112f,54f,"↑",cyan)
         button(c,w-232f,h-112f,48f,if(world.running) "RUN" else "WALK",android.graphics.Color.rgb(255,177,82))
+        button(c,w-112f,h-250f,43f,if(world.inCar) "EXIT" else "CAR",android.graphics.Color.rgb(70,170,220))
         text(c,"ПРЫЖОК",w-145f,h-35f,11f)
         text(c,if(world.running) "БЕГ ВКЛ" else "БЕГ",w-262f,h-48f,11f)
     }
@@ -334,6 +364,7 @@ private class GameHud(context: Context, private val world: WorldRenderer) : View
                 val i=e.actionIndex; val x=e.getX(i); val y=e.getY(i)
                 if(x<w*0.38f && y>h*0.48f) { activePointer=e.getPointerId(i); updateJoy(x,y); return true }
                 if(x>w-165f && y>h-190f) { world.jumping=true; postDelayed({world.jumping=false},180); return true }
+                if(x>w-165f && y>h-310f && y<h-190f) { world.toggleVehicle(); invalidate(); return true }
                 if(x>w-300f && x<w-165f && y>h-190f) { world.running=!world.running; invalidate(); return true }
                 return true
             }

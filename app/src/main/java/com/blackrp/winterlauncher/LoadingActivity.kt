@@ -27,6 +27,8 @@ class LoadingActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var details: TextView
     private lateinit var progress: ProgressBar
+    private lateinit var continueButton: Button
+    @Volatile private var loading = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,15 +39,23 @@ class LoadingActivity : Activity() {
         details = findViewById(R.id.loadingDetails)
         progress = findViewById(R.id.loadingProgress)
 
-        findViewById<Button>(R.id.continueButton).setOnClickListener {
-            startActivity(android.content.Intent(this, GameActivity::class.java))
-            finish()
+        continueButton = findViewById(R.id.continueButton)
+        continueButton.isEnabled = false
+        continueButton.text = "ЗАГРУЗКА РЕСУРСОВ…"
+        continueButton.setOnClickListener {
+            if (!loading) downloadAndInstallArchive()
         }
 
         downloadAndInstallArchive()
     }
 
     private fun downloadAndInstallArchive() {
+        if (loading) return
+        loading = true
+        runOnUiThread {
+            continueButton.isEnabled = false
+            continueButton.text = "ЗАГРУЗКА РЕСУРСОВ…"
+        }
         executor.execute {
             val tempZip = File(cacheDir, "client-jsons.zip.part")
             val stagingDir = File(filesDir, "client-data-staging")
@@ -103,14 +113,35 @@ class LoadingActivity : Activity() {
                     throw IllegalStateException("Не удалось сохранить ресурсы")
                 }
                 if (backupDir.exists()) backupDir.deleteRecursively()
-                updateUi("РЕСУРСЫ ГОТОВЫ", "JSON-файлы скачаны и проверены. Они сохранены в хранилище лаунчера.", 100, false)
+                updateUi("РЕСУРСЫ ГОТОВЫ", "JSON-файлы скачаны и проверены. Запускаем игровой мир…", 100, false)
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        continueButton.isEnabled = true
+                        continueButton.text = "ВОЙТИ В ИГРУ  →"
+                        continueButton.setOnClickListener { openGame() }
+                        window.decorView.postDelayed({ if (!isFinishing && !isDestroyed) openGame() }, 700)
+                    }
+                }
             } catch (e: Exception) {
                 stagingDir.deleteRecursively()
                 updateUi("НЕ УДАЛОСЬ ЗАГРУЗИТЬ", e.message ?: "Проверь подключение к интернету и попробуй снова.", 0, false)
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        continueButton.isEnabled = true
+                        continueButton.text = "ПОВТОРИТЬ ЗАГРУЗКУ"
+                    }
+                }
             } finally {
+                loading = false
                 tempZip.delete()
             }
         }
+    }
+
+    private fun openGame() {
+        if (isFinishing || isDestroyed) return
+        startActivity(android.content.Intent(this, GameActivity::class.java))
+        finish()
     }
 
     private fun extractAndValidate(zipFile: File, destination: File) {
